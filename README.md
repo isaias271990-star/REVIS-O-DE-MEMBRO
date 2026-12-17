@@ -7,8 +7,9 @@ Os dados **não** estão neste repositório: ficam no Supabase, protegidos por i
 1. Criar um projecto gratuito em https://supabase.com
 2. **SQL Editor**: colar o conteúdo de `supabase.sql` e clicar em **Run**.
 3. **Table Editor > igrejas > Import data from CSV**: importar `dados-igrejas.csv` (ficheiro privado; não o carregue para o GitHub).
-4. **Authentication**: desligar o registo de novos utilizadores; depois **Users > Add user** para cada colega.
-5. **Table Editor > utilizadores**: acrescentar o e-mail de cada colega. Distrito vazio = todos; ou o nome exacto do distrito.
+4. **SQL Editor**: correr `registo.sql`.
+5. **Authentication > Sign In / Providers**: ligar **Allow new users to sign up** e desligar **Confirm email**.
+   Para convidar: `select public.convidar('email@exemplo.org', 'CACOLO');` (sede: `null` sem aspas).
 6. **Project Settings > API**: copiar o URL e a chave pública para `config.js`.
 7. No GitHub: **Settings > Pages > Deploy from a branch > main / (root)**.
 

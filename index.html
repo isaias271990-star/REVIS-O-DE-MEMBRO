@@ -39,7 +39,7 @@ button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--li
 <p>Igreja Adventista do Sétimo Dia · dados do ACMS: período 12-2026</p>
 <details><summary>Como usar</summary>
 <ol>
-<li>Entre com o seu e-mail e palavra-passe.</li>
+<li>Primeira vez: clique em <b>Criar conta</b> e use o seu e-mail, uma palavra-passe nova e o código de convite. Depois, basta entrar.</li>
 <li>Escolha o distrito ou procure o nome da igreja ou grupo.</li>
 <li>Na caixa <b>Livro</b>, escreva o número de membros do livro físico (sem pontos nem espaços).</li>
 <li>Toque fora da caixa. O número é guardado e a diferença aparece.</li>
@@ -48,7 +48,9 @@ button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--li
 <form id="login">
 <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
 <input id="pass" type="password" placeholder="Palavra-passe" autocomplete="current-password" required>
-<button>Entrar</button>
+<input id="codigo" placeholder="Código de convite" aria-label="Código de convite" autocomplete="off" hidden>
+<button id="go">Entrar</button>
+<button id="modo" type="button">Primeira vez? Criar conta</button>
 </form>
 <p id="msg" role="status"></p>
 <div id="app" hidden>

@@ -79,11 +79,27 @@ async function load(){
 if(SUPABASE_URL.startsWith('https://')){
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   ['q','d','s'].forEach(i=>$(i).addEventListener('input',filter));
+  let novo=false;
+  $('modo').onclick=()=>{
+    novo=!novo;$('msg').textContent='';
+    $('codigo').hidden=!novo;$('codigo').required=novo;
+    $('pass').minLength=novo?8:0;
+    $('pass').placeholder=novo?'Nova palavra-passe (mínimo 8 caracteres)':'Palavra-passe';
+    $('pass').autocomplete=novo?'new-password':'current-password';
+    $('go').textContent=novo?'Criar conta':'Entrar';
+    $('modo').textContent=novo?'Já tenho conta':'Primeira vez? Criar conta';
+  };
   $('login').onsubmit=async e=>{
-    e.preventDefault();$('msg').textContent='A entrar…';
-    const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value});
-    if(error){$('msg').textContent='Não foi possível entrar. Verifique o e-mail e a palavra-passe.';return}
-    $('pass').value='';load();
+    e.preventDefault();$('msg').textContent='Aguarde…';
+    const email=$('email').value.trim(),password=$('pass').value;
+    const res=novo
+      ?await db.auth.signUp({email,password,options:{data:{codigo:$('codigo').value.trim()}}})
+      :await db.auth.signInWithPassword({email,password});
+    if(res.error||!res.data.session){
+      $('msg').textContent=novo?'Não foi possível criar a conta. Confirme o e-mail e o código com o responsável de TI. Se já criou a conta, escolha "Já tenho conta".':'Não foi possível entrar. Verifique o e-mail e a palavra-passe.';
+      return;
+    }
+    $('pass').value='';$('codigo').value='';load();
   };
   $('out').onclick=async()=>{await db.auth.signOut();clear();$('msg').textContent=''};
   db.auth.getSession().then(({data:{session}})=>{if(session)load()});
