@@ -9,8 +9,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 [hidden]{display:none!important}
-button,input,select{font:inherit;color:inherit}
-input,select{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;width:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;width:100%}
 button{cursor:pointer}
 .mute{color:var(--mute)}
 /* entrada */
@@ -68,10 +68,15 @@ svg text{font:11px system-ui,sans-serif;fill:var(--mute)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;font-size:.85rem}
 th:first-child,td:first-child{text-align:left}
+.acts2{display:flex;gap:8px;flex-wrap:wrap}.acts2 .btn{padding:9px 14px}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.dh .mute{font-weight:400}
+.mrow{grid-template-columns:36px minmax(0,1fr) 170px 80px}
+.mrow .num:first-child{color:var(--mute)}
 .view{display:none}.view.on{display:block}
 /* revisão */
 .dh{margin:20px 0 6px;color:var(--blue2);font-size:.95rem}
-.row,.trow{display:grid;gap:10px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px}
+.row,.trow,.mrow{display:grid;gap:10px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px}
 .row{grid-template-columns:minmax(0,1fr) 80px 110px 110px}
 .trow{grid-template-columns:minmax(0,1fr) 130px 80px 90px}
 .row small,.trow small{display:block;color:var(--mute)}
@@ -98,6 +103,7 @@ main{padding:16px}.head h1{font-size:1.4rem}
 .bar{grid-template-columns:100px minmax(0,1fr) 60px}
 .row{grid-template-columns:repeat(3,minmax(0,1fr))}.row>div:first-child{grid-column:1/-1}.head2{display:none}
 .trow{grid-template-columns:minmax(0,1fr) 70px}.trow>:nth-child(2){display:none}
+.mrow{grid-template-columns:30px minmax(0,1fr) 70px}.mrow>:nth-child(3){display:none}
 }
 @media print{
 body{background:#fff}#app{display:block}
@@ -136,6 +142,7 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 <button data-v="dash" class="on">📊 Dashboard</button>
 <button data-v="rev">✅ Revisão</button>
 <button data-v="igr">⛪ Igrejas e grupos</button>
+<button data-v="mem">👥 Membros</button>
 <h6>RELATÓRIOS</h6>
 <button id="xls" type="button">📥 Baixar Excel</button>
 <button id="pdf" type="button">🖨️ Guardar PDF</button>
@@ -149,6 +156,7 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 <div class="head"><div><h1>Crescimento de Membros</h1><p>Acompanhamento da Missão Leste de Angola · ACMS 12-2026</p></div>
 <div class="badge"><span>TOTAL NO ACMS</span><b id="bTotal"></b></div></div>
 <div class="tools noprint"><select id="dd" aria-label="Distrito"></select></div>
+<p id="dpast" class="mute"></p>
 <div class="kpis">
 <div class="kpi"><span>Igrejas organizadas</span><b id="kOrg"></b></div>
 <div class="kpi o"><span>Grupos (não organizadas)</span><b id="kGrp"></b></div>
@@ -182,6 +190,13 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 <p id="gcount" class="mute"></p>
 <div id="glist"></div>
 </section>
+<section id="v-mem" class="view">
+<div class="head"><div><h1>Lista de Membros</h1><p id="mpast"></p></div>
+<div class="noprint acts2"><button class="btn" id="madd" type="button">➕ Novo membro</button><button class="btn sec" id="mpaste" type="button">📋 Colar lista</button><button class="btn sec" id="mxls" type="button">📥 Excel</button><button class="btn sec" id="mprint" type="button">🖨️ Imprimir</button></div></div>
+<div class="tools noprint"><select id="md" aria-label="Distrito"></select><select id="mi" aria-label="Igreja ou grupo"></select><input id="mq" type="search" placeholder="Procurar nome" aria-label="Procurar nome"></div>
+<p id="msum" class="mute"></p>
+<div id="mlist"></div>
+</section>
 </main>
 </div>
 
@@ -196,6 +211,31 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 <div class="acts"><button class="btn sec" id="dcan" type="button">Cancelar</button><button class="btn" id="dok">Guardar</button></div>
 </form>
 </dialog>
+
+<dialog id="dm"><form id="mform">
+<h2 id="mtit"></h2>
+<label>Nome completo<input id="mnome" maxlength="120" required></label>
+<label>Estado<select id="mest"></select></label>
+<p id="mmsg" class="msg" role="status"></p>
+<div class="acts"><button class="btn sec" id="mdel" type="button" hidden>Eliminar</button><button class="btn sec" id="mcan" type="button">Cancelar</button><button class="btn" id="mok">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dp"><form id="pform">
+<h2>Colar lista de nomes</h2>
+<p class="mute">Um nome por linha. Números no início ("1.", "2)") são ignorados e nomes repetidos são saltados.</p>
+<label>Estado dos nomes<select id="pest"></select></label>
+<label>Nomes<textarea id="ptxt" rows="10"></textarea></label>
+<p id="pmsg" class="msg" role="status"></p>
+<div class="acts"><button class="btn sec" id="pcan" type="button">Fechar</button><button class="btn" id="pok">Acrescentar</button></div>
+</form></dialog>
+
+<dialog id="dpas"><form id="paform">
+<h2>Pastor do distrito</h2>
+<p id="pdist" class="mute"></p>
+<label>Nome do pastor<input id="pnome" maxlength="120"></label>
+<p id="pamsg" class="msg" role="status"></p>
+<div class="acts"><button class="btn sec" id="pacan" type="button">Cancelar</button><button class="btn" id="paok">Guardar</button></div>
+</form></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>

@@ -2,7 +2,9 @@
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('pt-PT');
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let db=null,data=[],hist=[],sede=false,editId=null,cells=new Map(),queue={};
+let db=null,data=[],hist=[],sede=false,editId=null,cells=new Map(),queue={},pastores={},mem=[],memEdit=null,memTok=0,pDist=null;
+const ESTADOS=['Activo','Transferido','Falecido','Paradeiro desconhecido'];
+const pastorTxt=d=>pastores[d]?'Pastor do distrito: '+pastores[d]:'Pastor do distrito: sem nome registado';
 const state=r=>r.livro===null?'p':r.livro===r.acms?'c':'x';
 const mes=p=>p.slice(5,7)+'/'+p.slice(0,4);
 const distritos=()=>[...new Set(data.map(r=>r.distrito))];
@@ -20,8 +22,15 @@ function show(v){
   document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   say('');window.scrollTo(0,0);
   if(v==='dash')renderDash();
+  if(v==='mem')renderMemSel();
 }
 
+function distHead(d,edit){
+  const h=mk('h3','dh',d);
+  h.append(mk('span','mute',' · '+pastorTxt(d).replace('Pastor do distrito','Pastor')));
+  if(edit){const b=mk('button','edit noprint','✎ Pastor');b.type='button';b.style.marginLeft='10px';b.onclick=()=>openPastor(d);h.append(b)}
+  return h;
+}
 /* ---------- Dashboard ---------- */
 function periodos(d){
   const m={};
@@ -67,6 +76,7 @@ function donut(a,b){
 function renderDash(){
   const d=$('dd').value,set=data.filter(r=>!d||r.distrito===d);
   const tot=sum(set,r=>r.acms),done=set.filter(r=>r.livro!==null);
+  $('dpast').textContent=d?pastorTxt(d):'';
   $('bTotal').textContent=fmt(tot)+' membros';
   $('kOrg').textContent=fmt(set.filter(r=>r.org).length);
   $('kGrp').textContent=fmt(set.filter(r=>!r.org).length);
@@ -113,7 +123,7 @@ function renderRev(){
   const set=revSet(),L=$('rlist');L.textContent='';cells.clear();let last;
   if(!set.length)L.append(mk('p','mute','Nenhuma igreja ou grupo encontrado.'));
   for(const r of set){
-    if(r.distrito!==last){last=r.distrito;L.append(mk('h3','dh',last))}
+    if(r.distrito!==last){last=r.distrito;L.append(distHead(last,false))}
     const row=mk('div','row'),n=mk('div');n.append(r.nome,mk('small',null,r.org?'Organizada':'Não organizada'));
     const inp=document.createElement('input');inp.inputMode='numeric';inp.value=r.livro===null?'':r.livro;
     inp.setAttribute('aria-label','Membros no livro: '+r.nome);inp.onchange=()=>save(r,inp);
@@ -140,7 +150,7 @@ function renderIgr(){
   $('gcount').textContent=fmt(set.length)+' registos';
   const L=$('glist');L.textContent='';let last;
   for(const r of set){
-    if(r.distrito!==last){last=r.distrito;L.append(mk('h3','dh',last))}
+    if(r.distrito!==last){last=r.distrito;L.append(distHead(last,true))}
     const row=mk('div','trow'),n=mk('div');n.append(r.nome);
     const p=mk('span','pill '+(r.org?'a':'b'),r.org?'Organizada':'Grupo');
     const b=mk('button','edit','Editar');b.type='button';b.onclick=()=>openDlg(r);
@@ -179,15 +189,115 @@ async function guardar(e){
   $('dlg').close();await refresh();say(editId?'Alterações guardadas.':'"'+nome+'" foi acrescentada. O ACMS começa em 0.');
 }
 
+/* ---------- Pastor do distrito ---------- */
+function openPastor(d){pDist=d;$('pdist').textContent=d;$('pnome').value=pastores[d]||'';$('pamsg').textContent='';$('dpas').showModal();$('pnome').focus()}
+async function savePastor(e){
+  e.preventDefault();const p=$('pnome').value.trim();$('paok').disabled=true;
+  const res=await db.from('distritos').upsert({distrito:pDist,pastor:p});$('paok').disabled=false;
+  if(res.error){$('pamsg').textContent='Não foi possível guardar. Verifique a ligação e a sua permissão.';return}
+  pastores[pDist]=p;$('dpas').close();renderDash();renderRev();renderIgr();$('mpast').textContent=pastorTxt($('md').value);say('Pastor guardado.');
+}
+
+/* ---------- Membros ---------- */
+const curIgreja=()=>data.find(r=>r.id===$('mi').value);
+function renderMemSel(){
+  fillSel('md','');
+  const d=$('md').value,s=$('mi'),v=s.value;s.length=0;
+  for(const r of data.filter(x=>x.distrito===d))s.add(new Option(r.nome+(r.org?'':' (grupo)'),r.id));
+  if([...s.options].some(o=>o.value===v))s.value=v;
+  $('mpast').textContent=d?pastorTxt(d):'';
+  loadMem();
+}
+async function loadMem(){
+  const id=$('mi').value,tok=++memTok;mem=[];renderMem();
+  if(!id)return;
+  $('msum').textContent='A carregar nomes…';
+  let all=[],a=0;
+  for(;;){
+    const r=await db.from('membros').select('id,nome,estado').eq('igreja_id',id).order('nome').order('id').range(a,a+999);
+    if(tok!==memTok)return;
+    if(r.error){$('msum').textContent='Não foi possível carregar os nomes. Verifique se correu o ficheiro membros.sql.';return}
+    all=all.concat(r.data);if(r.data.length<1000)break;a+=1000;
+  }
+  mem=all;renderMem();
+}
+function renderMem(){
+  const r=curIgreja(),L=$('mlist');L.textContent='';
+  if(!r){$('msum').textContent='Escolha uma igreja ou grupo.';return}
+  const q=$('mq').value.trim().toLowerCase(),act=mem.filter(m=>m.estado==='Activo').length;
+  $('msum').textContent=r.nome+' · Nomes registados: '+fmt(mem.length)+' (activos: '+fmt(act)+') · Livro: '+(r.livro===null?'—':fmt(r.livro))+' · ACMS: '+fmt(r.acms);
+  const set=mem.filter(m=>!q||m.nome.toLowerCase().includes(q));
+  if(!set.length)L.append(mk('p','mute',mem.length?'Nenhum nome encontrado.':'Ainda não há nomes nesta igreja ou grupo.'));
+  set.forEach((m,i)=>{
+    const row=mk('div','mrow'),n=mk('div');n.append(m.nome);
+    const b=mk('button','edit','Editar');b.type='button';b.onclick=()=>openMem(m);
+    row.append(mk('div','num',String(i+1)),n,mk('div',m.estado==='Activo'?'':'bad',m.estado),b);L.append(row);
+  });
+}
+const limpa=s=>s.replace(/\s+/g,' ').trim();
+function openMem(m){
+  memEdit=m||null;$('mmsg').textContent='';$('mtit').textContent=m?'Editar membro':'Novo membro';
+  $('mnome').value=m?m.nome:'';$('mest').value=m?m.estado:'Activo';$('mdel').hidden=!m;$('dm').showModal();$('mnome').focus();
+}
+async function saveMem(e){
+  e.preventDefault();const r=curIgreja(),nome=limpa($('mnome').value),estado=$('mest').value;
+  if(!r||!nome)return;
+  if(mem.some(x=>x.nome.toLowerCase()===nome.toLowerCase()&&(!memEdit||x.id!==memEdit.id))){
+    $('mmsg').textContent='Já existe este nome na lista. Se for outra pessoa, junte um pormenor (ex.: "filho").';return}
+  $('mok').disabled=true;
+  const res=memEdit?await db.from('membros').update({nome,estado}).eq('id',memEdit.id).select('id')
+                   :await db.from('membros').insert({igreja_id:r.id,nome,estado});
+  $('mok').disabled=false;
+  if(res.error||(memEdit&&!res.data.length)){$('mmsg').textContent='Não foi possível guardar. Verifique a ligação e a sua permissão.';return}
+  $('dm').close();await loadMem();say('Guardado.');
+}
+async function delMem(){
+  if(!memEdit||!confirm('Eliminar "'+memEdit.nome+'" da lista?'))return;
+  const res=await db.from('membros').delete().eq('id',memEdit.id).select('id');
+  if(res.error||!res.data.length){$('mmsg').textContent='Não foi possível eliminar.';return}
+  $('dm').close();await loadMem();say('Nome eliminado.');
+}
+function openPaste(){$('pmsg').textContent='';$('ptxt').value='';$('pest').value='Activo';$('dp').showModal();$('ptxt').focus()}
+async function savePaste(e){
+  e.preventDefault();const r=curIgreja();if(!r)return;
+  const seen=new Set(mem.map(m=>m.nome.toLowerCase())),add=[];let rep=0,longo=0;
+  for(let l of $('ptxt').value.split(/\r?\n/)){
+    l=limpa(l.replace(/^\s*\d+\s*[.)\-–]\s*/,''));
+    if(!l)continue;if(l.length>120){longo++;continue}
+    const k=l.toLowerCase();if(seen.has(k)){rep++;continue}
+    seen.add(k);add.push({igreja_id:r.id,nome:l,estado:$('pest').value});
+  }
+  if(!add.length){$('pmsg').textContent='Não há nomes novos para acrescentar.'+(rep?' Repetidos: '+rep+'.':'');return}
+  if(add.length>3000){$('pmsg').textContent='Máximo de 3 000 nomes de cada vez.';return}
+  $('pok').disabled=true;let ok=0;
+  for(let i=0;i<add.length;i+=500){
+    $('pmsg').textContent='A guardar… '+fmt(ok)+' de '+fmt(add.length);
+    const res=await db.from('membros').insert(add.slice(i,i+500));
+    if(res.error){$('pmsg').textContent='Parou depois de '+fmt(ok)+' nomes. Não foi possível guardar o resto. Não cole de novo os que já entraram.';$('pok').disabled=false;await loadMem();return}
+    ok+=Math.min(500,add.length-i);
+  }
+  $('pok').disabled=false;$('dp').close();await loadMem();
+  say(fmt(ok)+' nomes acrescentados.'+(rep?' Repetidos saltados: '+rep+'.':'')+(longo?' Linhas demasiado longas ignoradas: '+longo+'.':''));
+}
+function memExcel(){
+  const r=curIgreja();
+  if(!r||!mem.length){say('Não há nomes para baixar.');return}
+  if(!window.XLSX){say('Não foi possível preparar o Excel. Verifique a ligação à internet.');return}
+  const ws=XLSX.utils.json_to_sheet(mem.map((m,i)=>({'Nº':i+1,Nome:m.nome,Estado:m.estado,Igreja:r.nome,Distrito:r.distrito,Pastor:pastores[r.distrito]||''})));
+  ws['!cols']=[5,40,22,38,30,32].map(wch=>({wch}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Membros');
+  XLSX.writeFile(wb,'membros-'+r.nome.replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)+'.xlsx');
+}
+
 /* ---------- Excel ---------- */
 function excel(){
   const linhas=revSet().map(r=>{const s=state(r);
-    return{Distrito:r.distrito,'Igreja / grupo':r.nome,Tipo:r.org?'Organizada':'Não organizada',ACMS:r.acms,Livro:r.livro===null?'':r.livro,
+    return{Distrito:r.distrito,'Pastor do distrito':pastores[r.distrito]||'','Igreja / grupo':r.nome,Tipo:r.org?'Organizada':'Não organizada',ACMS:r.acms,Livro:r.livro===null?'':r.livro,
       'Diferença (ACMS - Livro)':r.livro===null?'':r.acms-r.livro,'Situação':s==='p'?'Por lançar':s==='c'?'Conferido':'Divergente'}});
   if(!linhas.length){say('Não há igrejas para baixar com estes filtros.');return}
   if(!window.XLSX){say('Não foi possível preparar o Excel. Verifique a ligação à internet.');return}
   const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(linhas);
-  ws['!cols']=[32,45,16,8,8,22,12].map(wch=>({wch}));
+  ws['!cols']=[32,32,45,16,8,8,22,12].map(wch=>({wch}));
   XLSX.utils.book_append_sheet(wb,ws,'Igrejas');
   const c=periodos($('rd').value).map(t=>({'Período':mes(t.p),ACMS:t.acms,'Variação':t.v===null?'':t.v,Livro:t.l?t.livro:'','Lançadas':t.l,Total:t.total}));
   if(c.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(c),'Crescimento');
@@ -202,9 +312,10 @@ async function refresh(){
   const rank={};data.forEach(r=>{if(!(r.distrito in rank)||r.ordem<rank[r.distrito])rank[r.distrito]=r.ordem});
   data.sort((a,b)=>rank[a.distrito]-rank[b.distrito]||a.ordem-b.ordem);
   const h=await db.from('crescimento').select('*');hist=h.error?[]:h.data;
+  const pp=await db.from('distritos').select('*');pastores={};if(!pp.error)pp.data.forEach(x=>{pastores[x.distrito]=x.pastor||''});
   sede=distritos().length>1;
   $('meRole').textContent=sede?'SEDE · TODOS OS DISTRITOS':(data[0]?data[0].distrito:'SEM ACESSO');
-  fillSel('dd',sede?'Todos os distritos':'');fillSel('rd',sede?'Todos os distritos':'');fillSel('gd',sede?'Todos os distritos':'');
+  fillSel('dd',sede?'Todos os distritos':'');fillSel('rd',sede?'Todos os distritos':'');fillSel('gd',sede?'Todos os distritos':'');fillSel('md','');
   if(!data.length)say('Esta conta não tem acesso a nenhum distrito. Fale com o responsável de TI.');
   renderDash();renderRev();renderIgr();return true;
 }
@@ -214,8 +325,8 @@ async function enter(email){
   say('A carregar…');if(await refresh()&&data.length)say('');show('dash');
 }
 function leave(){
-  data=[];hist=[];cells.clear();queue={};
-  ['dd','rd','gd'].forEach(i=>$(i).length=0);['rq','gq'].forEach(i=>$(i).value='');$('rs').value='';
+  data=[];hist=[];cells.clear();queue={};pastores={};mem=[];memTok++;
+  ['dd','rd','gd','md','mi'].forEach(i=>$(i).length=0);['rq','gq','mq'].forEach(i=>$(i).value='');$('rs').value='';
   $('app').hidden=true;$('auth').hidden=false;$('msg').textContent='';
 }
 if(SUPABASE_URL.startsWith('https://')){
@@ -248,6 +359,12 @@ if(SUPABASE_URL.startsWith('https://')){
   ['rq','rd','rs'].forEach(i=>$(i).addEventListener('input',renderRev));
   ['gq','gd'].forEach(i=>$(i).addEventListener('input',renderIgr));
   $('novo').onclick=()=>openDlg(null);
+  ESTADOS.forEach(s=>{$('mest').add(new Option(s,s));$('pest').add(new Option(s,s))});
+  $('md').oninput=renderMemSel;$('mi').oninput=loadMem;$('mq').addEventListener('input',renderMem);
+  $('madd').onclick=()=>openMem(null);$('mpaste').onclick=openPaste;$('mxls').onclick=memExcel;$('mprint').onclick=()=>window.print();
+  $('mform').onsubmit=saveMem;$('mcan').onclick=()=>$('dm').close();$('mdel').onclick=delMem;
+  $('pform').onsubmit=savePaste;$('pcan').onclick=()=>$('dp').close();
+  $('paform').onsubmit=savePastor;$('pacan').onclick=()=>$('dpas').close();
   $('fd').onchange=toggleNovo;$('dcan').onclick=()=>$('dlg').close();$('dform').onsubmit=guardar;
   db.auth.getSession().then(({data:{session}})=>{if(session)enter(session.user.email)});
 }else{
