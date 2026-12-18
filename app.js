@@ -1,132 +1,229 @@
-
-const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('pt-PT');
-let data=[],book={},db=null,ready=true;
-let rows={},queue={};
-const state=r=>book[r[0]]===undefined?'p':book[r[0]]===r[4]?'c':'x';
-function paint(r){
-  const e=rows[r[0]],v=book[r[0]];
-  if(document.activeElement!==e.input)e.input.value=v===undefined?'':v;
-  e.input.disabled=!ready;
-  const s=state(r);
-  e.dif.textContent=s==='p'?'—':s==='c'?'Conferido':(r[4]-v>0?'+':'')+fmt(r[4]-v);
-  e.dif.className='num '+(s==='c'?'ok':s==='x'?'bad':'');
-}
-function totals(){
-  const set=data.filter(r=>!$('d').value||r[1]===$('d').value);
-  const done=set.filter(r=>book[r[0]]!==undefined);
-  const sum=(a,f)=>a.reduce((t,r)=>t+f(r),0);
-  $('org').textContent=fmt(set.filter(r=>r[3]).length);
-  $('nao').textContent=fmt(set.filter(r=>!r[3]).length);
-  $('acms').textContent=fmt(sum(set,r=>r[4]));
-  $('livro').textContent=ready?fmt(sum(done,r=>book[r[0]])):'—';
-  $('dif').textContent=ready&&done.length?fmt(sum(done,r=>r[4]-book[r[0]])):'—';
-  $('feitas').textContent=ready?fmt(done.length)+' de '+fmt(set.length):'—';
-}
-function filter(){
-  const q=$('q').value.trim().toLowerCase(),d=$('d').value,s=$('s').value,vis={};
-  for(const r of data){
-    const show=(!d||r[1]===d)&&(!q||r[2].toLowerCase().includes(q))&&(!s||state(r)===s);
-    rows[r[0]].el.style.display=show?'':'none';
-    if(show)vis[r[1]]=1;
-  }
-  document.querySelectorAll('h2').forEach(h=>h.style.display=vis[h.textContent]?'':'none');
-  totals();
-}
-function save(r,input){
-  const t=input.value.trim();
-  if(input.validity.badInput||(t&&!/^\d{1,6}$/.test(t))){$('msg').textContent='Escreva um número inteiro, sem pontos nem espaços. Não foi guardado.';return}
-  $('msg').textContent='';
-  const v=t?Number(t):null;
-  queue[r[0]]=(queue[r[0]]||Promise.resolve()).then(async()=>{
-    const res=await db.from('igrejas').update({livro:v}).eq('id',r[0]).select('id');
-    if(res.error||!res.data.length)throw res.error;
-    if(v===null)delete book[r[0]];else book[r[0]]=v;
-    paint(r);totals();
-  }).catch(()=>{$('msg').textContent='Não foi possível guardar "'+r[2]+'". Verifique a ligação e volte a escrever o número.'});
-}
-function build(){
-  let last;
-  for(const r of data){
-    if(r[1]!==last){last=r[1];
-      const h=document.createElement('h2');h.textContent=last;$('list').append(h);
-      $('d').add(new Option(last,last));}
-    const el=document.createElement('div');el.className='row';
-    const name=document.createElement('div');name.textContent=r[2];
-    const sm=document.createElement('small');sm.textContent=r[3]?'Organizada':'Não organizada';name.append(sm);
-    const a=document.createElement('div');a.className='num';a.textContent=fmt(r[4]);
-    const input=document.createElement('input');input.inputMode='numeric';input.setAttribute('aria-label','Membros no livro: '+r[2]);
-    input.onchange=()=>save(r,input);
-    const dif=document.createElement('div');
-    el.append(name,a,input,dif);$('list').append(el);
-    rows[r[0]]={el,input,dif};paint(r);
-  }
-}
-let hist=[];
+'use strict';
+const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('pt-PT');
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let db=null,data=[],hist=[],sede=false,editId=null,cells=new Map(),queue={};
+const state=r=>r.livro===null?'p':r.livro===r.acms?'c':'x';
 const mes=p=>p.slice(5,7)+'/'+p.slice(0,4);
-function periodos(){
+const distritos=()=>[...new Set(data.map(r=>r.distrito))];
+const say=t=>{$('amsg').textContent=t||''};
+const sum=(a,f)=>a.reduce((t,r)=>t+f(r),0);
+
+function fillSel(id,first){
+  const s=$(id),v=s.value;s.length=0;
+  if(first)s.add(new Option(first,''));
+  for(const d of distritos())s.add(new Option(d,d));
+  if([...s.options].some(o=>o.value===v))s.value=v;
+}
+function show(v){
+  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
+  document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  say('');window.scrollTo(0,0);
+  if(v==='dash')renderDash();
+}
+
+/* ---------- Dashboard ---------- */
+function periodos(d){
   const m={};
   for(const x of hist){
-    if($('d').value&&x.distrito!==$('d').value)continue;
+    if(d&&x.distrito!==d)continue;
     const t=m[x.periodo]||(m[x.periodo]={p:x.periodo,acms:0,livro:0,l:0,total:0});
     t.acms+=x.acms;t.livro+=x.livro||0;t.l+=x.lancadas;t.total+=x.total;
   }
   return Object.values(m).sort((a,b)=>a.p.localeCompare(b.p)).map((t,i,a)=>({...t,v:i?t.acms-a[i-1].acms:null}));
 }
-function growth(){
-  const list=periodos();
-  $('cresc').hidden=!list.length;
-  $('ctit').textContent='Crescimento'+($('d').value?' · '+$('d').value:'');
-  $('cbody').textContent='';
-  for(const t of list){
-    const tr=document.createElement('tr');
-    for(const c of [mes(t.p),fmt(t.acms),t.v===null?'—':(t.v>0?'+':'')+fmt(t.v),t.l?fmt(t.livro):'—',fmt(t.l)+' de '+fmt(t.total)]){
-      const td=document.createElement('td');td.textContent=c;tr.append(td);
-    }
-    $('cbody').append(tr);
+function lineChart(list){
+  const box=$('chart');
+  if(!list.length){box.textContent='Ainda não há períodos guardados.';return}
+  const W=620,H=260,L=60,R=18,T=16,B=34;
+  const full=list.map(t=>t.total&&t.l===t.total?t.livro:null);
+  const all=list.map(t=>t.acms).concat(full.filter(v=>v!==null));
+  let lo=Math.min(...all),hi=Math.max(...all);
+  if(lo===hi){lo=lo*.95;hi=hi*1.05||1}else{const p=(hi-lo)*.15;lo-=p;hi+=p}
+  const x=i=>list.length===1?L+(W-L-R)/2:L+i*(W-L-R)/(list.length-1);
+  const y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  let s='';
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,yy=y(v);
+    s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#e2e8f0"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${esc(fmt(Math.round(v)))}</text>`}
+  const line=(vals,col)=>{
+    const pts=vals.map((v,i)=>v===null?null:[x(i),y(v)]).filter(Boolean);
+    let o=pts.length>1?`<polyline fill="none" stroke="${col}" stroke-width="3" points="${pts.map(p=>p.join(',')).join(' ')}"/>`:'';
+    return o+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${col}"/>`).join('');
+  };
+  s+=line(list.map(t=>t.acms),'#1e3a8a')+line(full,'#f97316');
+  list.forEach((t,i)=>{s+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle">${esc(mes(t.p))}</text>`});
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Crescimento de membros por período">${s}</svg>`;
+}
+function donut(a,b){
+  const C=2*Math.PI*70,t=a+b;
+  const seg=(v,off,col)=>`<circle r="70" cx="100" cy="100" fill="none" stroke="${col}" stroke-width="34" stroke-dasharray="${C*v/t} ${C}" stroke-dashoffset="${-C*off/t}" transform="rotate(-90 100 100)"/>`;
+  const body=t?seg(a,0,'#1e3a8a')+seg(b,a,'#f97316'):'<circle r="70" cx="100" cy="100" fill="none" stroke="#e2e8f0" stroke-width="34"/>';
+  $('donut').innerHTML=`<svg viewBox="0 0 200 200" width="230" role="img" aria-label="Membros por tipo">${body}<text x="100" y="106" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#1e293b">${esc(fmt(t))}</text></svg>`;
+  const lg=$('dleg');lg.textContent='';
+  for(const [n,v,c] of [['Igrejas organizadas',a,'#1e3a8a'],['Grupos',b,'#f97316']]){
+    const s=mk('span');const i=mk('i');i.style.background=c;s.append(i,n+': '+fmt(v)+(t?' ('+Math.round(v*100/t)+'%)':''));lg.append(s);
   }
 }
+function renderDash(){
+  const d=$('dd').value,set=data.filter(r=>!d||r.distrito===d);
+  const tot=sum(set,r=>r.acms),done=set.filter(r=>r.livro!==null);
+  $('bTotal').textContent=fmt(tot)+' membros';
+  $('kOrg').textContent=fmt(set.filter(r=>r.org).length);
+  $('kGrp').textContent=fmt(set.filter(r=>!r.org).length);
+  $('kRev').textContent=set.length?Math.round(done.length*100/set.length)+'%':'—';
+  $('kRevS').textContent=fmt(done.length)+' de '+fmt(set.length)+' lançadas';
+  $('kDiv').textContent=fmt(done.filter(r=>r.livro!==r.acms).length);
+  const list=periodos(d);
+  lineChart(list);
+  $('cnote').textContent=list.length<2?'A evolução aparece a partir do segundo período guardado.':'';
+  donut(sum(set.filter(r=>r.org),r=>r.acms),sum(set.filter(r=>!r.org),r=>r.acms));
+  const m={};data.forEach(r=>m[r.distrito]=(m[r.distrito]||0)+r.acms);
+  const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,10),max=top.length?top[0][1]||1:1;
+  $('cBars').hidden=!(sede&&!d);
+  const bars=$('bars');bars.textContent='';
+  for(const [n,v] of top){
+    const r=mk('div','bar'),w=mk('div'),i=mk('i');i.style.width=Math.max(2,v*100/max)+'%';w.append(i);
+    r.append(mk('span',null,n),w,mk('span',null,fmt(v)));bars.append(r);
+  }
+  $('cTab').hidden=!list.length;
+  const tb=$('cbody');tb.textContent='';
+  for(const t of list){
+    const tr=mk('tr');
+    for(const c of [mes(t.p),fmt(t.acms),t.v===null?'—':(t.v>0?'+':'')+fmt(t.v),t.l?fmt(t.livro):'—',fmt(t.l)+' de '+fmt(t.total)])tr.append(mk('td',null,c));
+    tb.append(tr);
+  }
+}
+
+/* ---------- Revisão ---------- */
+function revSet(){
+  const q=$('rq').value.trim().toLowerCase(),d=$('rd').value,s=$('rs').value;
+  return data.filter(r=>(!d||r.distrito===d)&&(!q||r.nome.toLowerCase().includes(q))&&(!s||state(r)===s));
+}
+function paintDif(r){
+  const c=cells.get(r.id);if(!c)return;
+  const s=state(r);
+  c.dif.textContent=s==='p'?'—':s==='c'?'Conferido':(r.acms-r.livro>0?'+':'')+fmt(r.acms-r.livro);
+  c.dif.className='num '+(s==='c'?'ok':s==='x'?'bad':'');
+}
+function rsum(){
+  const d=$('rd').value,set=data.filter(r=>!d||r.distrito===d),done=set.filter(r=>r.livro!==null);
+  $('rsum').textContent='Lançadas: '+fmt(done.length)+' de '+fmt(set.length)+' · Diferença (ACMS − Livro) nas lançadas: '+fmt(sum(done,r=>r.acms-r.livro));
+}
+function renderRev(){
+  const set=revSet(),L=$('rlist');L.textContent='';cells.clear();let last;
+  if(!set.length)L.append(mk('p','mute','Nenhuma igreja ou grupo encontrado.'));
+  for(const r of set){
+    if(r.distrito!==last){last=r.distrito;L.append(mk('h3','dh',last))}
+    const row=mk('div','row'),n=mk('div');n.append(r.nome,mk('small',null,r.org?'Organizada':'Não organizada'));
+    const inp=document.createElement('input');inp.inputMode='numeric';inp.value=r.livro===null?'':r.livro;
+    inp.setAttribute('aria-label','Membros no livro: '+r.nome);inp.onchange=()=>save(r,inp);
+    const dif=mk('div','num');
+    row.append(n,mk('div','num',fmt(r.acms)),inp,dif);L.append(row);cells.set(r.id,{inp,dif});paintDif(r);
+  }
+  rsum();
+}
+function save(r,inp){
+  const t=inp.value.trim();
+  if(t&&!/^\d{1,6}$/.test(t)){say('Escreva um número inteiro, sem pontos nem espaços. Não foi guardado.');return}
+  say('');const v=t?Number(t):null;
+  queue[r.id]=(queue[r.id]||Promise.resolve()).then(async()=>{
+    const res=await db.from('igrejas').update({livro:v}).eq('id',r.id).select('id');
+    if(res.error||!res.data.length)throw 0;
+    r.livro=v;paintDif(r);rsum();
+  }).catch(()=>say('Não foi possível guardar "'+r.nome+'". Verifique a ligação e volte a escrever o número.'));
+}
+
+/* ---------- Igrejas e grupos ---------- */
+function renderIgr(){
+  const q=$('gq').value.trim().toLowerCase(),d=$('gd').value;
+  const set=data.filter(r=>(!d||r.distrito===d)&&(!q||r.nome.toLowerCase().includes(q)));
+  $('gcount').textContent=fmt(set.length)+' registos';
+  const L=$('glist');L.textContent='';let last;
+  for(const r of set){
+    if(r.distrito!==last){last=r.distrito;L.append(mk('h3','dh',last))}
+    const row=mk('div','trow'),n=mk('div');n.append(r.nome);
+    const p=mk('span','pill '+(r.org?'a':'b'),r.org?'Organizada':'Grupo');
+    const b=mk('button','edit','Editar');b.type='button';b.onclick=()=>openDlg(r);
+    row.append(n,p,mk('div','num',fmt(r.acms)),b);L.append(row);
+  }
+}
+function fillDlgDistritos(){
+  const s=$('fd');s.length=0;
+  for(const d of distritos())s.add(new Option(d,d));
+  if(sede)s.add(new Option('➕ Novo distrito…','__novo'));
+}
+function toggleNovo(){$('lnovo').hidden=$('fd').value!=='__novo'}
+function openDlg(r){
+  editId=r?r.id:null;$('dmsg').textContent='';fillDlgDistritos();
+  $('dtit').textContent=r?'Editar igreja / grupo':'Nova igreja / grupo';
+  if(r){$('fd').value=r.distrito;$('fnome').value=r.nome;$('ft').value=r.org?'1':'0'}
+  else{$('fd').value=$('gd').value||distritos()[0];$('fnome').value='';$('ft').value='1';$('fn').value=''}
+  $('fd').disabled=!!r;toggleNovo();$('dlg').showModal();$('fnome').focus();
+}
+async function guardar(e){
+  e.preventDefault();
+  const nome=$('fnome').value.trim(),org=$('ft').value==='1',m=t=>{$('dmsg').textContent=t};
+  let dist=$('fd').value;
+  if(dist==='__novo')dist=$('fn').value.trim();
+  if(!nome||!dist){m('Preencha o distrito e o nome.');return}
+  if(data.some(r=>r.distrito===dist&&r.nome.toLowerCase()===nome.toLowerCase()&&r.id!==editId)){m('Já existe uma igreja ou grupo com este nome neste distrito.');return}
+  $('dok').disabled=true;m('A guardar…');
+  let res;
+  if(editId)res=await db.from('igrejas').update({nome,organizada:org}).eq('id',editId).select('id');
+  else{
+    const id='n-'+[...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    res=await db.from('igrejas').insert({id,distrito:dist,nome,organizada:org});
+  }
+  $('dok').disabled=false;
+  if(res.error||(editId&&!res.data.length)){m('Não foi possível guardar. Verifique a ligação e a sua permissão.');return}
+  $('dlg').close();await refresh();say(editId?'Alterações guardadas.':'"'+nome+'" foi acrescentada. O ACMS começa em 0.');
+}
+
+/* ---------- Excel ---------- */
 function excel(){
-  const linhas=data.filter(r=>rows[r[0]].el.style.display!=='none').map(r=>{
-    const v=book[r[0]],s=state(r);
-    return{Distrito:r[1],'Igreja / grupo':r[2],Tipo:r[3]?'Organizada':'Não organizada',ACMS:r[4],Livro:v===undefined?'':v,
-      'Diferença (ACMS - Livro)':v===undefined?'':r[4]-v,'Situação':s==='p'?'Por lançar':s==='c'?'Conferido':'Divergente'};
-  });
-  if(!linhas.length){$('msg').textContent='Não há igrejas para baixar com estes filtros.';return}
+  const linhas=revSet().map(r=>{const s=state(r);
+    return{Distrito:r.distrito,'Igreja / grupo':r.nome,Tipo:r.org?'Organizada':'Não organizada',ACMS:r.acms,Livro:r.livro===null?'':r.livro,
+      'Diferença (ACMS - Livro)':r.livro===null?'':r.acms-r.livro,'Situação':s==='p'?'Por lançar':s==='c'?'Conferido':'Divergente'}});
+  if(!linhas.length){say('Não há igrejas para baixar com estes filtros.');return}
+  if(!window.XLSX){say('Não foi possível preparar o Excel. Verifique a ligação à internet.');return}
   const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(linhas);
   ws['!cols']=[32,45,16,8,8,22,12].map(wch=>({wch}));
   XLSX.utils.book_append_sheet(wb,ws,'Igrejas');
-  const c=periodos().map(t=>({'Período':mes(t.p),ACMS:t.acms,'Variação':t.v===null?'':t.v,Livro:t.l?t.livro:'','Lançadas':t.l,Total:t.total}));
+  const c=periodos($('rd').value).map(t=>({'Período':mes(t.p),ACMS:t.acms,'Variação':t.v===null?'':t.v,Livro:t.l?t.livro:'','Lançadas':t.l,Total:t.total}));
   if(c.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(c),'Crescimento');
   XLSX.writeFile(wb,'revisao-membros.xlsx');
 }
-function clear(){
-  data=[];book={};rows={};queue={};hist=[];$('cresc').hidden=true;
-  $('list').textContent='';$('d').length=1;$('q').value='';$('s').value='';
-  $('app').hidden=true;$('login').hidden=false;
-}
-async function load(){
-  $('login').hidden=true;$('msg').textContent='A carregar…';
+
+/* ---------- Dados e sessão ---------- */
+async function refresh(){
   const res=await db.from('igrejas').select('*').order('ordem');
-  if(res.error){$('msg').textContent='Não foi possível carregar os dados. Actualize a página.';return}
-  clear();$('login').hidden=true;
-  if(!res.data.length){$('msg').textContent='Esta conta não tem acesso a nenhum distrito. Fale com o responsável de TI.';$('app').hidden=false;return}
-  data=res.data.map(x=>[x.id,x.distrito,x.nome,x.organizada?1:0,x.acms]);
-  res.data.forEach(x=>{if(x.livro!==null)book[x.id]=x.livro});
-  build();totals();$('app').hidden=false;$('msg').textContent='';
-  const h=await db.from('crescimento').select('*');
-  hist=h.error?[]:h.data;growth();
+  if(res.error){say('Não foi possível carregar os dados. Actualize a página.');return false}
+  data=res.data.map(x=>({id:x.id,distrito:x.distrito,nome:x.nome,org:!!x.organizada,acms:x.acms,livro:x.livro,ordem:x.ordem}));
+  const rank={};data.forEach(r=>{if(!(r.distrito in rank)||r.ordem<rank[r.distrito])rank[r.distrito]=r.ordem});
+  data.sort((a,b)=>rank[a.distrito]-rank[b.distrito]||a.ordem-b.ordem);
+  const h=await db.from('crescimento').select('*');hist=h.error?[]:h.data;
+  sede=distritos().length>1;
+  $('meRole').textContent=sede?'SEDE · TODOS OS DISTRITOS':(data[0]?data[0].distrito:'SEM ACESSO');
+  fillSel('dd',sede?'Todos os distritos':'');fillSel('rd',sede?'Todos os distritos':'');fillSel('gd',sede?'Todos os distritos':'');
+  if(!data.length)say('Esta conta não tem acesso a nenhum distrito. Fale com o responsável de TI.');
+  renderDash();renderRev();renderIgr();return true;
+}
+async function enter(email){
+  $('auth').hidden=true;$('app').hidden=false;
+  $('meNome').textContent=email;$('av').textContent=(email||'?')[0].toUpperCase();
+  say('A carregar…');if(await refresh()&&data.length)say('');show('dash');
+}
+function leave(){
+  data=[];hist=[];cells.clear();queue={};
+  ['dd','rd','gd'].forEach(i=>$(i).length=0);['rq','gq'].forEach(i=>$(i).value='');$('rs').value='';
+  $('app').hidden=true;$('auth').hidden=false;$('msg').textContent='';
 }
 if(SUPABASE_URL.startsWith('https://')){
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  ['q','d','s'].forEach(i=>$(i).addEventListener('input',filter));
-  $('d').addEventListener('input',growth);
-  $('xls').onclick=excel;
-  $('pdf').onclick=()=>window.print();
   let novo=false;
   $('modo').onclick=()=>{
     novo=!novo;$('msg').textContent='';
-    $('codigo').hidden=!novo;$('codigo').required=novo;
-    $('pass').minLength=novo?8:0;
+    $('codigo').hidden=!novo;$('codigo').required=novo;$('pass').minLength=novo?8:0;
     $('pass').placeholder=novo?'Nova palavra-passe (mínimo 8 caracteres)':'Palavra-passe';
     $('pass').autocomplete=novo?'new-password':'current-password';
     $('go').textContent=novo?'Criar conta':'Entrar';
@@ -135,17 +232,25 @@ if(SUPABASE_URL.startsWith('https://')){
   $('login').onsubmit=async e=>{
     e.preventDefault();$('msg').textContent='Aguarde…';
     const email=$('email').value.trim(),password=$('pass').value;
-    const res=novo
-      ?await db.auth.signUp({email,password,options:{data:{codigo:$('codigo').value.trim()}}})
-      :await db.auth.signInWithPassword({email,password});
+    const res=novo?await db.auth.signUp({email,password,options:{data:{codigo:$('codigo').value.trim()}}})
+                  :await db.auth.signInWithPassword({email,password});
     if(res.error||!res.data.session){
       $('msg').textContent=novo?'Não foi possível criar a conta. Confirme o e-mail e o código com o responsável de TI. Se já criou a conta, escolha "Já tenho conta".':'Não foi possível entrar. Verifique o e-mail e a palavra-passe.';
       return;
     }
-    $('pass').value='';$('codigo').value='';load();
+    $('pass').value='';$('codigo').value='';enter(email);
   };
-  $('out').onclick=async()=>{await db.auth.signOut();clear();$('msg').textContent=''};
-  db.auth.getSession().then(({data:{session}})=>{if(session)load()});
+  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+  $('out').onclick=async()=>{await db.auth.signOut();leave()};
+  $('xls').onclick=excel;
+  $('pdf').onclick=()=>{show('rev');window.print()};
+  $('dd').oninput=renderDash;
+  ['rq','rd','rs'].forEach(i=>$(i).addEventListener('input',renderRev));
+  ['gq','gd'].forEach(i=>$(i).addEventListener('input',renderIgr));
+  $('novo').onclick=()=>openDlg(null);
+  $('fd').onchange=toggleNovo;$('dcan').onclick=()=>$('dlg').close();$('dform').onsubmit=guardar;
+  db.auth.getSession().then(({data:{session}})=>{if(session)enter(session.user.email)});
 }else{
-  $('login').hidden=true;$('msg').textContent='Falta configurar a base de dados (ficheiro config.js).';
+  $('login').querySelectorAll('input,button').forEach(e=>e.disabled=true);
+  $('msg').textContent='Falta configurar a base de dados (ficheiro config.js).';
 }

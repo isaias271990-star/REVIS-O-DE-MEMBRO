@@ -13,6 +13,8 @@ Os dados **não** estão neste repositório: ficam no Supabase, protegidos por i
 6. **Project Settings > API**: copiar o URL e a chave pública para `config.js`.
 7. No GitHub: **Settings > Pages > Deploy from a branch > main / (root)**.
 
+Depois: correr também `historico.sql` e `editar.sql` (gráfico de crescimento e acrescentar/editar igrejas).
+
 Endereço: https://isaias271990-star.github.io/REVIS-O-DE-MEMBRO/
 
 Nota: no plano gratuito, o Supabase suspende projectos sem uso durante cerca de uma semana (podem ser reactivados no painel).
