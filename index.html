@@ -73,10 +73,13 @@ textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px
 .dh .mute{font-weight:400}
 .mrow{grid-template-columns:36px minmax(0,1fr) 170px 80px}
 .mrow .num:first-child{color:var(--mute)}
+.erow{grid-template-columns:minmax(0,1fr) 210px 90px 90px}
+.erow .edit.del{background:#fef2f2;color:var(--bad)}
+.pill.c{background:#dbeafe;color:#1e40af}
 .view{display:none}.view.on{display:block}
 /* revisão */
 .dh{margin:20px 0 6px;color:var(--blue2);font-size:.95rem}
-.row,.trow,.mrow{display:grid;gap:10px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px}
+.row,.trow,.mrow,.erow{display:grid;gap:10px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px}
 .row{grid-template-columns:minmax(0,1fr) 80px 110px 110px}
 .trow{grid-template-columns:minmax(0,1fr) 130px 80px 90px}
 .row small,.trow small{display:block;color:var(--mute)}
@@ -103,6 +106,7 @@ main{padding:16px}.head h1{font-size:1.4rem}
 .bar{grid-template-columns:100px minmax(0,1fr) 60px}
 .row{grid-template-columns:repeat(3,minmax(0,1fr))}.row>div:first-child{grid-column:1/-1}.head2{display:none}
 .trow{grid-template-columns:minmax(0,1fr) 70px}.trow>:nth-child(2){display:none}
+.erow{grid-template-columns:repeat(2,minmax(0,1fr))}.erow>div:first-child{grid-column:1/-1}
 .mrow{grid-template-columns:30px minmax(0,1fr) 70px}.mrow>:nth-child(3){display:none}
 }
 @media print{
@@ -126,7 +130,6 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 <p class="mute">Missão Leste de Angola</p>
 <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
 <input id="pass" type="password" placeholder="Palavra-passe" autocomplete="current-password" required>
-<input id="codigo" placeholder="Código de convite" aria-label="Código de convite" autocomplete="off" hidden>
 <button class="btn" id="go">Entrar</button>
 <button class="btn sec" id="modo" type="button">Primeira vez? Criar conta</button>
 <p id="msg" class="msg" role="status"></p>
@@ -143,6 +146,7 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 <button data-v="rev">✅ Revisão</button>
 <button data-v="igr">⛪ Igrejas e grupos</button>
 <button data-v="mem">👥 Membros</button>
+<button data-v="eq" id="navEq" hidden>👤 Equipa</button>
 <h6>RELATÓRIOS</h6>
 <button id="xls" type="button">📥 Baixar Excel</button>
 <button id="pdf" type="button">🖨️ Guardar PDF</button>
@@ -197,6 +201,15 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 <p id="msum" class="mute"></p>
 <div id="mlist"></div>
 </section>
+<section id="v-pend" class="view">
+<div class="head"><div><h1>Conta criada</h1><p>A aguardar a aprovação do administrador</p></div></div>
+<div class="card"><p>O seu pedido foi registado. Quando o administrador principal o aprovar, vai poder ver os dados do seu distrito.</p><p class="mute">Depois da aprovação, clique no botão abaixo ou volte a entrar.</p><button class="btn" id="pverif" type="button">Verificar agora</button></div>
+</section>
+
+<section id="v-eq" class="view">
+<div class="head"><div><h1>Gestão de Equipa</h1><p>Aprove os membros da comissão e escolha o distrito de cada um</p></div></div>
+<div id="eqlist"></div>
+</section>
 </main>
 </div>
 
@@ -235,6 +248,14 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 <label>Nome do pastor<input id="pnome" maxlength="120"></label>
 <p id="pamsg" class="msg" role="status"></p>
 <div class="acts"><button class="btn sec" id="pacan" type="button">Cancelar</button><button class="btn" id="paok">Guardar</button></div>
+</form></dialog>
+
+<dialog id="deq"><form id="eform">
+<h2 id="etit"></h2>
+<p id="eemail" class="mute"></p>
+<label>Acesso<select id="edist"></select></label>
+<p id="emsg" class="msg" role="status"></p>
+<div class="acts"><button class="btn sec" id="ecan" type="button">Cancelar</button><button class="btn" id="eok">Guardar</button></div>
 </form></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

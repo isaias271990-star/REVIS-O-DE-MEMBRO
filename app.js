@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('pt-PT');
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let db=null,data=[],hist=[],sede=false,editId=null,cells=new Map(),queue={},pastores={},mem=[],memEdit=null,memTok=0,pDist=null;
+let db=null,data=[],hist=[],sede=false,editId=null,cells=new Map(),queue={},pastores={},mem=[],memEdit=null,memTok=0,pDist=null,isAdmin=false,meEmail='',equipa=[],eqEmail=null;
 const ESTADOS=['Activo','Transferido','Falecido','Paradeiro desconhecido'];
 const pastorTxt=d=>pastores[d]?'Pastor do distrito: '+pastores[d]:'Pastor do distrito: sem nome registado';
 const state=r=>r.livro===null?'p':r.livro===r.acms?'c':'x';
@@ -23,6 +23,7 @@ function show(v){
   say('');window.scrollTo(0,0);
   if(v==='dash')renderDash();
   if(v==='mem')renderMemSel();
+  if(v==='eq')loadEquipa();
 }
 
 function distHead(d,edit){
@@ -320,12 +321,65 @@ async function refresh(){
   renderDash();renderRev();renderIgr();return true;
 }
 async function enter(email){
-  $('auth').hidden=true;$('app').hidden=false;
+  $('auth').hidden=true;$('app').hidden=false;meEmail=email;
   $('meNome').textContent=email;$('av').textContent=(email||'?')[0].toUpperCase();
+  const me=await db.rpc('eu'),info=me.error||!me.data||!me.data[0]?{aprovado:true,admin:false}:me.data[0];
+  isAdmin=!!info.admin;
+  document.querySelectorAll('[data-v],#xls,#pdf').forEach(b=>b.hidden=!info.aprovado);
+  $('navEq').hidden=!(isAdmin&&info.aprovado);
+  if(!info.aprovado){$('meRole').textContent='AGUARDA APROVAÇÃO';say('');show('pend');return}
   say('A carregar…');if(await refresh()&&data.length)say('');show('dash');
+  if(isAdmin)loadEquipa();
+}
+/* ---------- Equipa (administrador) ---------- */
+async function loadEquipa(){
+  if(!isAdmin)return;
+  const r=await db.rpc('equipa');
+  if(r.error){say('Não foi possível carregar a equipa. Verifique se correu o ficheiro equipa.sql.');return}
+  equipa=r.data;renderEquipa();
+}
+function renderEquipa(){
+  const L=$('eqlist');L.textContent='';
+  const pend=equipa.filter(x=>x.estado==='pendente'),ap=equipa.filter(x=>x.estado!=='pendente');
+  $('navEq').textContent='👤 Equipa'+(pend.length?' ('+pend.length+')':'');
+  L.append(mk('h3','dh','Pedidos a aguardar aprovação ('+pend.length+')'));
+  if(!pend.length)L.append(mk('p','mute','Nenhum pedido pendente.'));
+  for(const x of pend){
+    const row=mk('div','erow'),n=mk('div');n.append(x.email);
+    if(x.criado)n.append(mk('small',null,'Registou-se em '+new Date(x.criado).toLocaleDateString('pt-PT')));
+    const b=mk('button','edit','Aprovar');b.type='button';b.onclick=()=>openEq(x,'Aprovar acesso');
+    row.append(n,mk('span','pill b','Pendente'),b,mk('span'));L.append(row);
+  }
+  L.append(mk('h3','dh','Com acesso ('+ap.length+')'));
+  for(const x of ap){
+    const row=mk('div','erow'),n=mk('div');n.append(x.email);
+    n.append(mk('small',null,x.distrito||'Todos os distritos (sede)'));
+    const alt=mk('button','edit','Alterar');alt.type='button';alt.onclick=()=>openEq(x,'Alterar acesso');
+    const del=mk('button','edit del','Remover');del.type='button';del.onclick=()=>removerEq(x);
+    if(x.admin||x.email.toLowerCase()===meEmail.toLowerCase())del.hidden=true;
+    row.append(n,mk('span','pill '+(x.admin?'c':'a'),x.admin?'Administrador':'Aprovado'),alt,del);L.append(row);
+  }
+}
+function openEq(x,t){
+  eqEmail=x.email;$('etit').textContent=t;$('eemail').textContent=x.email;$('emsg').textContent='';
+  const s=$('edist');s.length=0;s.add(new Option('Todos os distritos (sede)',''));
+  for(const d of distritos())s.add(new Option(d,d));
+  s.value=x.distrito||'';$('deq').showModal();
+}
+async function guardarEq(e){
+  e.preventDefault();$('eok').disabled=true;
+  const r=await db.rpc('aprovar',{p_email:eqEmail,p_distrito:$('edist').value||null});$('eok').disabled=false;
+  if(r.error){$('emsg').textContent='Não foi possível guardar. Tente de novo.';return}
+  $('deq').close();await loadEquipa();say('Acesso guardado para '+eqEmail+'.');
+}
+async function removerEq(x){
+  if(!confirm('Remover '+x.email+'? A conta será apagada e a pessoa terá de se registar de novo.'))return;
+  const r=await db.rpc('remover',{p_email:x.email});
+  if(r.error){say('Não foi possível remover.');return}
+  await loadEquipa();say('Acesso removido.');
 }
 function leave(){
-  data=[];hist=[];cells.clear();queue={};pastores={};mem=[];memTok++;
+  data=[];hist=[];cells.clear();queue={};pastores={};mem=[];memTok++;isAdmin=false;equipa=[];
   ['dd','rd','gd','md','mi'].forEach(i=>$(i).length=0);['rq','gq','mq'].forEach(i=>$(i).value='');$('rs').value='';
   $('app').hidden=true;$('auth').hidden=false;$('msg').textContent='';
 }
@@ -334,7 +388,7 @@ if(SUPABASE_URL.startsWith('https://')){
   let novo=false;
   $('modo').onclick=()=>{
     novo=!novo;$('msg').textContent='';
-    $('codigo').hidden=!novo;$('codigo').required=novo;$('pass').minLength=novo?8:0;
+    $('pass').minLength=novo?8:0;
     $('pass').placeholder=novo?'Nova palavra-passe (mínimo 8 caracteres)':'Palavra-passe';
     $('pass').autocomplete=novo?'new-password':'current-password';
     $('go').textContent=novo?'Criar conta':'Entrar';
@@ -343,13 +397,13 @@ if(SUPABASE_URL.startsWith('https://')){
   $('login').onsubmit=async e=>{
     e.preventDefault();$('msg').textContent='Aguarde…';
     const email=$('email').value.trim(),password=$('pass').value;
-    const res=novo?await db.auth.signUp({email,password,options:{data:{codigo:$('codigo').value.trim()}}})
+    const res=novo?await db.auth.signUp({email,password})
                   :await db.auth.signInWithPassword({email,password});
     if(res.error||!res.data.session){
-      $('msg').textContent=novo?'Não foi possível criar a conta. Confirme o e-mail e o código com o responsável de TI. Se já criou a conta, escolha "Já tenho conta".':'Não foi possível entrar. Verifique o e-mail e a palavra-passe.';
+      $('msg').textContent=novo?'Não foi possível criar a conta. Se já tem conta, escolha "Já tenho conta". A palavra-passe precisa de pelo menos 8 caracteres.':'Não foi possível entrar. Verifique o e-mail e a palavra-passe.';
       return;
     }
-    $('pass').value='';$('codigo').value='';enter(email);
+    $('pass').value='';enter(email);
   };
   document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
   $('out').onclick=async()=>{await db.auth.signOut();leave()};
@@ -359,6 +413,7 @@ if(SUPABASE_URL.startsWith('https://')){
   ['rq','rd','rs'].forEach(i=>$(i).addEventListener('input',renderRev));
   ['gq','gd'].forEach(i=>$(i).addEventListener('input',renderIgr));
   $('novo').onclick=()=>openDlg(null);
+  $('eform').onsubmit=guardarEq;$('ecan').onclick=()=>$('deq').close();$('pverif').onclick=()=>enter(meEmail);
   ESTADOS.forEach(s=>{$('mest').add(new Option(s,s));$('pest').add(new Option(s,s))});
   $('md').oninput=renderMemSel;$('mi').oninput=loadMem;$('mq').addEventListener('input',renderMem);
   $('madd').onclick=()=>openMem(null);$('mpaste').onclick=openPaste;$('mxls').onclick=memExcel;$('mprint').onclick=()=>window.print();
