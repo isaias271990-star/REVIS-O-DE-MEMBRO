@@ -31,6 +31,19 @@ h2{font-size:.95rem;margin:18px 0 6px;color:var(--brand)}
 #login{display:grid;gap:8px;max-width:340px;margin:20px 0}
 button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
 @media(max-width:560px){.row{grid-template-columns:repeat(3,minmax(0,1fr))}.row>div:first-child{grid-column:1/-1}.head>div:first-child{display:none}.filters{position:static}}
+table{width:100%;border-collapse:collapse;background:var(--card);font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-size:.85rem}
+th:first-child,td:first-child{text-align:left}
+@media print{
+:root{--bg:#fff;--card:#fff;--ink:#000;--mute:#444;--line:#bbb;--brand:#174a7c;--ok:#17703f;--bad:#b3261e}
+.bar,.filters,details,#msg,#login{display:none!important}
+main{max-width:none;padding:0}
+.row{grid-template-columns:minmax(0,1fr) 70px 80px 90px;break-inside:avoid;padding:3px 6px}
+.row>div:first-child{grid-column:auto}
+.head>div:first-child{display:block}
+.row input{border:0;padding:0}
+h2{break-after:avoid}
+}
 </style>
 </head>
 <body>
@@ -54,7 +67,7 @@ button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--li
 </form>
 <p id="msg" role="status"></p>
 <div id="app" hidden>
-<button id="out" type="button">Sair</button>
+<div class="bar"><button id="xls" type="button">Baixar Excel</button> <button id="pdf" type="button">Guardar PDF</button> <button id="out" type="button">Sair</button></div>
 <div class="cards">
 <div class="card"><span>Igrejas organizadas</span><b id="org"></b></div>
 <div class="card"><span>Não organizadas</span><b id="nao"></b></div>
@@ -63,6 +76,10 @@ button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--li
 <div class="card"><span>Diferença (ACMS − Livro), só nas lançadas</span><b id="dif"></b></div>
 <div class="card"><span>Igrejas e grupos lançados</span><b id="feitas"></b></div>
 </div>
+<section id="cresc" hidden>
+<h2 id="ctit">Crescimento</h2>
+<table><thead><tr><th>Período</th><th>ACMS</th><th>Variação</th><th>Livro</th><th>Lançadas</th></tr></thead><tbody id="cbody"></tbody></table>
+</section>
 <div class="filters">
 <input id="q" type="search" placeholder="Procurar igreja ou grupo" aria-label="Procurar">
 <select id="d" aria-label="Distrito"><option value="">Todos os distritos</option></select>
@@ -73,6 +90,7 @@ button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--li
 </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>

@@ -61,8 +61,46 @@ function build(){
     rows[r[0]]={el,input,dif};paint(r);
   }
 }
+let hist=[];
+const mes=p=>p.slice(5,7)+'/'+p.slice(0,4);
+function periodos(){
+  const m={};
+  for(const x of hist){
+    if($('d').value&&x.distrito!==$('d').value)continue;
+    const t=m[x.periodo]||(m[x.periodo]={p:x.periodo,acms:0,livro:0,l:0,total:0});
+    t.acms+=x.acms;t.livro+=x.livro||0;t.l+=x.lancadas;t.total+=x.total;
+  }
+  return Object.values(m).sort((a,b)=>a.p.localeCompare(b.p)).map((t,i,a)=>({...t,v:i?t.acms-a[i-1].acms:null}));
+}
+function growth(){
+  const list=periodos();
+  $('cresc').hidden=!list.length;
+  $('ctit').textContent='Crescimento'+($('d').value?' · '+$('d').value:'');
+  $('cbody').textContent='';
+  for(const t of list){
+    const tr=document.createElement('tr');
+    for(const c of [mes(t.p),fmt(t.acms),t.v===null?'—':(t.v>0?'+':'')+fmt(t.v),t.l?fmt(t.livro):'—',fmt(t.l)+' de '+fmt(t.total)]){
+      const td=document.createElement('td');td.textContent=c;tr.append(td);
+    }
+    $('cbody').append(tr);
+  }
+}
+function excel(){
+  const linhas=data.filter(r=>rows[r[0]].el.style.display!=='none').map(r=>{
+    const v=book[r[0]],s=state(r);
+    return{Distrito:r[1],'Igreja / grupo':r[2],Tipo:r[3]?'Organizada':'Não organizada',ACMS:r[4],Livro:v===undefined?'':v,
+      'Diferença (ACMS - Livro)':v===undefined?'':r[4]-v,'Situação':s==='p'?'Por lançar':s==='c'?'Conferido':'Divergente'};
+  });
+  if(!linhas.length){$('msg').textContent='Não há igrejas para baixar com estes filtros.';return}
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(linhas);
+  ws['!cols']=[32,45,16,8,8,22,12].map(wch=>({wch}));
+  XLSX.utils.book_append_sheet(wb,ws,'Igrejas');
+  const c=periodos().map(t=>({'Período':mes(t.p),ACMS:t.acms,'Variação':t.v===null?'':t.v,Livro:t.l?t.livro:'','Lançadas':t.l,Total:t.total}));
+  if(c.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(c),'Crescimento');
+  XLSX.writeFile(wb,'revisao-membros.xlsx');
+}
 function clear(){
-  data=[];book={};rows={};queue={};
+  data=[];book={};rows={};queue={};hist=[];$('cresc').hidden=true;
   $('list').textContent='';$('d').length=1;$('q').value='';$('s').value='';
   $('app').hidden=true;$('login').hidden=false;
 }
@@ -75,10 +113,15 @@ async function load(){
   data=res.data.map(x=>[x.id,x.distrito,x.nome,x.organizada?1:0,x.acms]);
   res.data.forEach(x=>{if(x.livro!==null)book[x.id]=x.livro});
   build();totals();$('app').hidden=false;$('msg').textContent='';
+  const h=await db.from('crescimento').select('*');
+  hist=h.error?[]:h.data;growth();
 }
 if(SUPABASE_URL.startsWith('https://')){
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   ['q','d','s'].forEach(i=>$(i).addEventListener('input',filter));
+  $('d').addEventListener('input',growth);
+  $('xls').onclick=excel;
+  $('pdf').onclick=()=>window.print();
   let novo=false;
   $('modo').onclick=()=>{
     novo=!novo;$('msg').textContent='';
