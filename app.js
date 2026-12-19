@@ -62,17 +62,17 @@ function lineChart(list){
     let o=pts.length>1?`<polyline fill="none" stroke="${col}" stroke-width="3" points="${pts.map(p=>p.join(',')).join(' ')}"/>`:'';
     return o+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${col}"/>`).join('');
   };
-  s+=line(list.map(t=>t.acms),'#1e3a8a')+line(full,'#f97316');
+  s+=line(list.map(t=>t.acms),'#115e59')+line(full,'#d99a1e');
   list.forEach((t,i)=>{s+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle">${esc(mes(t.p))}</text>`});
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Crescimento de membros por período">${s}</svg>`;
 }
 function donut(a,b){
   const C=2*Math.PI*70,t=a+b;
   const seg=(v,off,col)=>`<circle r="70" cx="100" cy="100" fill="none" stroke="${col}" stroke-width="34" stroke-dasharray="${C*v/t} ${C}" stroke-dashoffset="${-C*off/t}" transform="rotate(-90 100 100)"/>`;
-  const body=t?seg(a,0,'#1e3a8a')+seg(b,a,'#f97316'):'<circle r="70" cx="100" cy="100" fill="none" stroke="#e2e8f0" stroke-width="34"/>';
+  const body=t?seg(a,0,'#115e59')+seg(b,a,'#d99a1e'):'<circle r="70" cx="100" cy="100" fill="none" stroke="#e2e8f0" stroke-width="34"/>';
   $('donut').innerHTML=`<svg viewBox="0 0 200 200" width="230" role="img" aria-label="Membros por tipo">${body}<text x="100" y="106" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#1e293b">${esc(fmt(t))}</text></svg>`;
   const lg=$('dleg');lg.textContent='';
-  for(const [n,v,c] of [['Igrejas organizadas',a,'#1e3a8a'],['Grupos',b,'#f97316']]){
+  for(const [n,v,c] of [['Igrejas organizadas',a,'#115e59'],['Grupos',b,'#d99a1e']]){
     const s=mk('span');const i=mk('i');i.style.background=c;s.append(i,n+': '+fmt(v)+(t?' ('+Math.round(v*100/t)+'%)':''));lg.append(s);
   }
 }

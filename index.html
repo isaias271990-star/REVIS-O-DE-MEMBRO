@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Revisão Redentiva de Membros</title>
 <style>
-:root{color-scheme:light;--navy:#1e293b;--blue:#1e40af;--blue2:#1e3a8a;--orange:#f97316;--green:#10b981;--bg:#f8fafc;--ink:#1e293b;--mute:#64748b;--line:#e2e8f0;--ok:#15803d;--bad:#b91c1c}
+:root{color-scheme:light;--navy:#0b2b2a;--blue:#0f766e;--blue2:#115e59;--orange:#d99a1e;--green:#2f855a;--terra:#c2562f;--bg:#f4f1ea;--ink:#1c2b2a;--mute:#6b7773;--line:#e4dfd3;--ok:#15803d;--bad:#b91c1c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 [hidden]{display:none!important}
@@ -34,14 +34,14 @@ button{cursor:pointer}
 .me small{color:var(--orange);font-weight:700;letter-spacing:.06em;font-size:.7rem}
 .side nav{display:grid;gap:4px}
 .side nav button{background:none;border:0;color:#e2e8f0;text-align:left;padding:12px 14px;border-radius:10px;font-weight:600;display:flex;gap:10px;align-items:center}
-.side nav button:hover{background:#334155}
+.side nav button:hover{background:#ffffff14}
 .side nav button.on{background:var(--blue);color:#fff}
-.side h6{margin:16px 6px 4px;color:#64748b;letter-spacing:.1em;font-size:.7rem}
+.side h6{margin:16px 6px 4px;color:#7fa39f;letter-spacing:.1em;font-size:.7rem}
 main{padding:28px 32px;min-width:0}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .head h1{margin:0;font-size:2rem;line-height:1.15}
 .head p{margin:4px 0 0;color:var(--mute)}
-.badge{background:#2563eb;color:#fff;border-radius:16px;padding:12px 26px;text-align:center;box-shadow:0 8px 20px #2563eb40}
+.badge{background:#ffffff1f;color:#fff;border:1px solid #ffffff40;border-radius:16px;padding:12px 26px;text-align:center}
 .badge span{display:block;font-size:.75rem;letter-spacing:.04em;opacity:.9}
 .badge b{font-size:1.7rem}
 .card{background:#fff;border-radius:16px;padding:20px 22px;box-shadow:0 1px 3px #0f172a14}
@@ -49,7 +49,7 @@ main{padding:28px 32px;min-width:0}
 .grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;margin-bottom:20px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:20px}
 .kpi{background:#fff;border-radius:16px;padding:16px 20px;border-left:5px solid var(--blue2);box-shadow:0 1px 3px #0f172a14}
-.kpi.o{border-color:var(--orange)}.kpi.g{border-color:var(--green)}.kpi.p{border-color:#8b5cf6}
+.kpi.o{border-color:var(--orange)}.kpi.g{border-color:var(--green)}.kpi.p{border-color:var(--terra)}
 .kpi span{display:block;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:700}
 .kpi b{font-size:1.8rem;font-variant-numeric:tabular-nums}
 .kpi small{display:block;color:var(--mute)}
@@ -62,7 +62,7 @@ svg text{font:11px system-ui,sans-serif;fill:var(--mute)}
 .donut{display:grid;place-items:center}
 .bars{display:grid;gap:8px}
 .bar{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:.85rem}
-.bar div:nth-child(2){background:#eef2f7;border-radius:6px;height:12px}
+.bar div:nth-child(2){background:#ece7da;border-radius:6px;height:12px}
 .bar i{display:block;height:100%;border-radius:6px;background:var(--blue2)}
 .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -75,7 +75,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px
 .mrow .num:first-child{color:var(--mute)}
 .erow{grid-template-columns:minmax(0,1fr) 210px 90px 90px}
 .erow .edit.del{background:#fef2f2;color:var(--bad)}
-.pill.c{background:#dbeafe;color:#1e40af}
+.pill.c{background:#e6f2f0;color:#115e59}
 .view{display:none}.view.on{display:block}
 /* revisão */
 .dh{margin:20px 0 6px;color:var(--blue2);font-size:.95rem}
@@ -89,7 +89,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px
 .head2{font-size:.75rem;color:var(--mute);background:none;border:0}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.75rem;font-weight:700;text-align:center}
 .pill.a{background:#dcfce7;color:#166534}.pill.b{background:#fef3c7;color:#92400e}
-.edit{background:#eff6ff;color:var(--blue);border:0;border-radius:8px;padding:7px 12px;font-weight:600}
+.edit{background:#e6f2f0;color:var(--blue);border:0;border-radius:8px;padding:7px 12px;font-weight:600}
 dialog{border:0;border-radius:16px;padding:22px;width:min(440px,92vw);box-shadow:0 20px 50px #0f172a50}
 dialog::backdrop{background:#0f172a80}
 dialog.wide{width:min(640px,94vw);max-height:92vh;overflow:auto}
@@ -122,6 +122,37 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 .row input{border:0;padding:0}
 .dh{break-after:avoid}
 }
+
+/* visual v2: menu flutuante, faixa de topo e cartões suaves */
+#app{grid-template-columns:272px minmax(0,1fr);gap:0}
+.side{margin:14px 0 14px 14px;height:calc(100vh - 28px);top:14px;border-radius:22px;background:linear-gradient(180deg,#0f3b38,#0b2b2a);box-shadow:0 10px 30px #0b2b2a40}
+.brand{color:var(--orange);font-style:normal;letter-spacing:.04em;font-size:1rem;text-transform:uppercase}
+.av{background:linear-gradient(135deg,var(--orange),#f0c14b);color:#0b2b2a}
+.side nav button.on{background:var(--orange);color:#0b2b2a;box-shadow:0 4px 12px #d99a1e55}
+main{padding:14px 28px 40px}
+#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head,#v-eq .head{background:linear-gradient(120deg,#115e59,#0f766e 60%,#2f9a8a);color:#fff;border-radius:22px;padding:26px 28px;margin-bottom:22px;align-items:center}
+.head p{color:#d3ebe7}
+.head h1{font-size:1.7rem}
+.head .btn{background:var(--orange);color:#0b2b2a}
+.card,.kpi{border:1px solid var(--line);box-shadow:0 2px 8px #3a2e1410;border-radius:18px}
+.kpi{border-left:1px solid var(--line);border-top:5px solid var(--blue2)}
+.kpi b{font-size:2rem}
+.kpi.o,.kpi.g,.kpi.p{border-color:var(--line)}.kpi.o{border-top-color:var(--orange)}.kpi.g{border-top-color:var(--green)}.kpi.p{border-top-color:var(--terra)}
+.btn{background:var(--blue2)}
+.row,.trow,.mrow,.erow{border-radius:12px;margin-bottom:6px;border:1px solid var(--line)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--orange);outline-offset:1px}
+#auth{background:radial-gradient(circle at 20% 10%,#16524d,#0b2b2a 70%)}
+.authcard{border-radius:22px;box-shadow:0 20px 60px #00000050}
+.authcard .lg{background:var(--navy)}
+@media(max-width:860px){
+#app{padding-bottom:70px}
+.side{margin:0;height:auto;position:fixed;bottom:0;left:0;right:0;top:auto;border-radius:18px 18px 0 0;padding:6px;z-index:20;background:#0b2b2a}
+.side .logo{display:none}
+.side nav{margin:0;gap:4px;display:flex;overflow-x:auto}
+.side nav button{display:block;flex:0 0 auto;text-align:center;white-space:nowrap;font-size:.72rem;padding:8px 12px}
+main{padding:10px 14px}
+}
+@media print{#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head{background:none;color:#000;padding:0}.head p{color:#555}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -171,7 +202,7 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 <div class="kpi p"><span>Divergências</span><b id="kDiv"></b><small>entre livro e ACMS</small></div>
 </div>
 <div class="grid2">
-<div class="card"><h2>Crescimento por período</h2><div id="chart"></div><div class="legend"><span><i style="background:#1e3a8a"></i>ACMS</span><span><i style="background:#f97316"></i>Livro (só com revisão completa)</span></div><p id="cnote" class="mute"></p></div>
+<div class="card"><h2>Crescimento por período</h2><div id="chart"></div><div class="legend"><span><i style="background:#115e59"></i>ACMS</span><span><i style="background:#d99a1e"></i>Livro (só com revisão completa)</span></div><p id="cnote" class="mute"></p></div>
 <div class="card"><h2>Distribuição de membros</h2><div class="donut" id="donut"></div><div class="legend" id="dleg"></div></div>
 </div>
 <div class="card" id="cBars"><h2>Membros por distrito (10 maiores)</h2><div class="bars" id="bars"></div></div>
