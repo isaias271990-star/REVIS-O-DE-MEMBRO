@@ -126,6 +126,7 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 /* visual v2: menu flutuante, faixa de topo e cartões suaves */
 #app{grid-template-columns:272px minmax(0,1fr);gap:0}
 .side{margin:14px 0 14px 14px;height:calc(100vh - 28px);top:14px;border-radius:22px;background:linear-gradient(180deg,#12315c,#0b1f3a);box-shadow:0 10px 30px #0b1f3a40}
+.mlest{text-align:center;color:#fff;font-weight:700;font-size:.95rem;letter-spacing:.03em;margin:2px 0 6px}
 .brand{color:var(--orange);font-style:normal;letter-spacing:.04em;font-size:1rem;text-transform:uppercase}
 .av{background:linear-gradient(135deg,var(--orange),#f0c14b);color:#0b1f3a}
 .side nav button.on{background:var(--orange);color:#0b1f3a;box-shadow:0 4px 12px #d99a1e55}
@@ -147,7 +148,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--orange);outline-
 @media(max-width:860px){
 #app{padding-bottom:70px}
 .side{margin:0;height:auto;position:fixed;bottom:0;left:0;right:0;top:auto;border-radius:18px 18px 0 0;padding:6px;z-index:20;background:#0b1f3a}
-.side .logo{display:none}
+.side .logo,.mlest{display:none}
 .side nav{margin:0;gap:4px;display:flex;overflow-x:auto}
 .side nav button{display:block;flex:0 0 auto;text-align:center;white-space:nowrap;font-size:.72rem;padding:8px 12px}
 main{padding:10px 14px}
@@ -173,6 +174,7 @@ main{padding:10px 14px}
 <div id="app" hidden>
 <aside class="side">
 <img class="logo" src="logo.png" alt="Igreja Adventista do Sétimo Dia">
+<div class="mlest">Missão Leste de Angola</div>
 <div class="brand">Revisão de Membros</div>
 <div class="me"><div class="av" id="av"></div><b id="meNome"></b><small id="meRole"></small></div>
 <nav>
