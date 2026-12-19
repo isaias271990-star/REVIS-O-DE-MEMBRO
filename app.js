@@ -313,6 +313,51 @@ function excel(){
   XLSX.writeFile(wb,'revisao-membros.xlsx');
 }
 
+
+/* ---------- Cópia de segurança (administrador) ---------- */
+const BKK='revis_backup';
+function bkGet(){try{return localStorage.getItem(BKK)||''}catch(e){return ''}}
+function bkNota(){
+  const n=$('bknote');if(!n)return;
+  if(!isAdmin){n.hidden=true;return}
+  const d=bkGet(),dias=d?Math.floor((Date.now()-new Date(d).getTime())/864e5):null;
+  if(dias!==null&&dias<30){n.hidden=true;return}
+  n.textContent=d?'Faz '+dias+' dias que não descarrega uma cópia de segurança.':'Ainda não descarregou nenhuma cópia de segurança neste computador.';
+  const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Descarregar agora';b.onclick=backup;n.append(b);n.hidden=false;
+}
+async function pagina(tabela,cols,ord){
+  let all=[],a=0;
+  for(;;){
+    let q=db.from(tabela).select(cols);ord.forEach(o=>{q=q.order(o)});
+    const r=await q.range(a,a+999);
+    if(r.error)return{erro:tabela};
+    all=all.concat(r.data);if(r.data.length<1000)break;a+=1000;
+  }
+  return{dados:all};
+}
+async function backup(){
+  if(!isAdmin)return;
+  if(!window.XLSX){say('Não foi possível preparar o ficheiro. Verifique a ligação à internet.');return}
+  const bt=$('bk');bt.disabled=true;say('A preparar a cópia de segurança… pode demorar um pouco.');
+  try{
+    const ig=new Map(data.map(r=>[r.id,r]));
+    const m=await pagina('membros',MCOLS+',igreja_id,criado',['igreja_id','nome','id']);
+    const h=await pagina('historico','*',['periodo','id']);
+    if(m.erro||h.erro){say('A cópia não ficou completa ('+(m.erro||h.erro)+'). Tente de novo e, se repetir, avise o responsável de TI.');return}
+    const wb=XLSX.utils.book_new();
+    const add=(nome,linhas,cols)=>{const ws=XLSX.utils.json_to_sheet(linhas.length?linhas:[{}]);if(cols)ws['!cols']=cols.map(wch=>({wch}));XLSX.utils.book_append_sheet(wb,ws,nome)};
+    add('Igrejas',data.map(r=>({ID:r.id,Distrito:r.distrito,Nome:r.nome,Tipo:r.org?'Organizada':'Não organizada',ACMS:r.acms,Livro:r.livro===null?'':r.livro,Ordem:r.ordem})),[14,30,45,16,8,8,8]);
+    add('Membros',m.dados.map(x=>{const r=ig.get(x.igreja_id)||{};return{Distrito:r.distrito||'',Igreja:r.nome||'',ID_Igreja:x.igreja_id,Nome:x.nome,Estado:x.estado,Género:x.genero||'','Estado civil':x.estado_civil||'','Data de baptismo':x.data_batismo||'','Pastor oficiante':x.pastor_oficiante||'',Voto:x.voto||'','Nome do pai':x.pai||'','Nome da mãe':x.mae||'','Lugar de nascimento':x.local_nascimento||'',Telefone:x.telefone||'','E-mail':x.email||'',Endereço:x.endereco||'',Registado:x.criado||''}}),[28,32,14,40,14,10,14,14,24,24,28,28,24,14,28,36,22]);
+    add('Historico',h.dados.map(x=>({Período:x.periodo,ID_Igreja:x.id,Distrito:x.distrito,ACMS:x.acms,Livro:x.livro===null?'':x.livro})),[12,14,30,8,8]);
+    add('Pastores',Object.keys(pastores).sort().map(d=>({Distrito:d,Pastor:pastores[d]})),[32,40]);
+    if(equipa.length)add('Equipa',equipa.map(x=>({...x})),[36,16,16]);
+    const hoje=new Date(),p=n=>String(n).padStart(2,'0'),dia=hoje.getFullYear()+'-'+p(hoje.getMonth()+1)+'-'+p(hoje.getDate());
+    XLSX.writeFile(wb,'copia-seguranca-'+dia+'.xlsx');
+    try{localStorage.setItem(BKK,hoje.toISOString())}catch(e){}
+    bkNota();say('Cópia descarregada: '+fmt(data.length)+' igrejas e '+fmt(m.dados.length)+' nomes. Guarde o ficheiro num sítio seguro e privado.');
+  }finally{bt.disabled=false}
+}
+
 /* ---------- Dados e sessão ---------- */
 async function refresh(){
   const res=await db.from('igrejas').select('*').order('ordem');
@@ -334,10 +379,10 @@ async function enter(email){
   const me=await db.rpc('eu'),info=me.error||!me.data||!me.data[0]?{aprovado:true,admin:false}:me.data[0];
   isAdmin=!!info.admin;
   document.querySelectorAll('[data-v],#xls,#pdf').forEach(b=>b.hidden=!info.aprovado);
-  $('navEq').hidden=!(isAdmin&&info.aprovado);
+  $('navEq').hidden=!(isAdmin&&info.aprovado);$('bk').hidden=!(isAdmin&&info.aprovado);
   if(!info.aprovado){$('meRole').textContent='AGUARDA APROVAÇÃO';say('');show('pend');return}
   say('A carregar…');if(await refresh()&&data.length)say('');show('dash');
-  if(isAdmin)loadEquipa();
+  if(isAdmin){loadEquipa();bkNota()}
 }
 /* ---------- Equipa (administrador) ---------- */
 async function loadEquipa(){
@@ -415,7 +460,7 @@ if(SUPABASE_URL.startsWith('https://')){
   };
   document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
   $('out').onclick=async()=>{await db.auth.signOut();leave()};
-  $('xls').onclick=excel;
+  $('xls').onclick=excel;$('bk').onclick=backup;
   $('pdf').onclick=()=>{show('rev');window.print()};
   $('dd').oninput=renderDash;
   ['rq','rd','rs'].forEach(i=>$(i).addEventListener('input',renderRev));

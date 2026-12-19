@@ -77,6 +77,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px
 .erow .edit.del{background:#fef2f2;color:var(--bad)}
 .pill.c{background:#e8efff;color:#1e3a8a}
 .view{display:none}.view.on{display:block}
+.bknote{background:#fff7e0;border:1px solid #f0d58a;color:#6b4e00;border-radius:12px;padding:10px 14px;margin:0 0 14px}.bknote button{margin-left:8px;padding:6px 12px}
 /* revisão */
 .dh{margin:20px 0 6px;color:var(--blue2);font-size:.95rem}
 .row,.trow,.mrow,.erow{display:grid;gap:10px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px}
@@ -186,6 +187,7 @@ main{padding:10px 14px}
 <h6>RELATÓRIOS</h6>
 <button id="xls" type="button">📥 Baixar Excel</button>
 <button id="pdf" type="button">🖨️ Guardar PDF</button>
+<button id="bk" type="button" hidden>💾 Cópia de segurança</button>
 <button id="out" type="button">🚪 Sair</button>
 </nav>
 </aside>
@@ -195,6 +197,7 @@ main{padding:10px 14px}
 <section id="v-dash" class="view on">
 <div class="head"><div><h1>Crescimento de Membros</h1><p>Acompanhamento da Missão Leste de Angola · ACMS 12-2026</p></div>
 <div class="badge"><span>TOTAL NO ACMS</span><b id="bTotal"></b></div></div>
+<p id="bknote" class="bknote noprint" hidden></p>
 <div class="tools noprint"><select id="dd" aria-label="Distrito"></select></div>
 <p id="dpast" class="mute"></p>
 <div class="kpis">

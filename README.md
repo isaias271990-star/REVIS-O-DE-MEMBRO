@@ -18,3 +18,6 @@ Depois: correr também `historico.sql`, `editar.sql`, `membros.sql` e `equipa.sq
 Endereço: https://isaias271990-star.github.io/REVIS-O-DE-MEMBRO/
 
 Nota: no plano gratuito, o Supabase suspende projectos sem uso durante cerca de uma semana (podem ser reactivados no painel).
+
+## Cópia de segurança
+O administrador tem o botão **💾 Cópia de segurança** no menu. Descarrega um Excel com igrejas, todos os nomes dos membros, histórico, pastores e equipa. Faça-o todos os meses e guarde o ficheiro num sítio privado (contém dados pessoais). O painel avisa quando passam 30 dias sem cópia. Nunca ponha este ficheiro no GitHub.
