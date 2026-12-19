@@ -132,7 +132,7 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 .av{background:linear-gradient(135deg,var(--orange),#f0c14b);color:#0b1f3a}
 .side nav button.on{background:var(--orange);color:#0b1f3a;box-shadow:0 4px 12px #d99a1e55}
 main{padding:14px 28px 40px}
-#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head,#v-eq .head{background:linear-gradient(120deg,#1e3a8a,#1d4ed8 60%,#3b82f6);color:#fff;border-radius:22px;padding:26px 28px;margin-bottom:22px;align-items:center}
+#v-map .head,#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head,#v-eq .head{background:linear-gradient(120deg,#1e3a8a,#1d4ed8 60%,#3b82f6);color:#fff;border-radius:22px;padding:26px 28px;margin-bottom:22px;align-items:center}
 .head p{color:#dbe7ff}
 .head h1{font-size:1.7rem}
 .head .btn{background:var(--orange);color:#0b1f3a}
@@ -154,7 +154,34 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--orange);outline-
 .side nav button{display:block;flex:0 0 auto;text-align:center;white-space:nowrap;font-size:.72rem;padding:8px 12px}
 main{padding:10px 14px}
 }
-@media print{#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head{background:none;color:#000;padding:0}.head p{color:#555}}
+@media print{#v-map .head,#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head{background:none;color:#000;padding:0}.head p{color:#555}}
+
+/* mapa vivo */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600}
+.chip.on{background:var(--blue2);color:#fff;border-color:var(--blue2)}
+.mtools{justify-content:space-between;align-items:center}.mtools>*{flex:0 0 auto}
+.mapwrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:20px}
+.mapbox{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#dbe7f5;min-height:560px}
+#map{height:560px;width:100%}
+.mleg{position:absolute;left:12px;bottom:12px;z-index:500;background:#ffffffee;border-radius:12px;padding:8px 12px;font-size:.78rem;display:grid;gap:3px}
+.mleg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.mpanel{align-self:start;position:sticky;top:14px}
+.mpanel h3{margin:0 0 2px;font-size:1.25rem}
+.mpanel .big{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums}
+.mst{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.mst div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.mst b{display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}.mst span{font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);font-weight:700}
+.mpanel .acts2{margin-top:8px}
+.mrow2{display:grid;grid-template-columns:14px minmax(0,1fr) 120px 80px auto;gap:12px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
+.mrow2:hover,.mrow2.on{background:var(--bg)}
+.mrow2 .dot{width:12px;height:12px;border-radius:50%}
+.mrow2 .pb{background:#e3eaf5;border-radius:6px;height:8px}.mrow2 .pb i{display:block;height:100%;border-radius:6px;background:var(--blue2)}
+.mrow2 .sem{color:var(--mute);font-size:.8rem}
+.leaflet-container{font:inherit}
+.pin-mode #map{cursor:crosshair}
+@media(max-width:860px){.mapwrap{grid-template-columns:minmax(0,1fr)}.mapbox,#map{min-height:380px;height:380px}.mpanel{position:static}.mleg{font-size:.68rem;padding:6px 9px}.mrow2{grid-template-columns:14px minmax(0,1fr) 70px auto}.mrow2 .pb{display:none}}
+@media print{#v-map .mapbox,#v-map .mtools{display:none}.mapwrap{display:block}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -179,7 +206,8 @@ main{padding:10px 14px}
 <div class="brand">Revisão de Membros</div>
 <div class="me"><div class="av" id="av"></div><b id="meNome"></b><small id="meRole"></small></div>
 <nav>
-<button data-v="dash" class="on">📊 Dashboard</button>
+<button data-v="map" class="on">🗺️ Mapa vivo</button>
+<button data-v="dash">📊 Dashboard</button>
 <button data-v="rev">✅ Revisão</button>
 <button data-v="igr">⛪ Igrejas e grupos</button>
 <button data-v="mem">👥 Membros</button>
@@ -194,7 +222,23 @@ main{padding:10px 14px}
 <main>
 <p id="amsg" class="msg" role="status"></p>
 
-<section id="v-dash" class="view on">
+<section id="v-map" class="view on">
+<div class="head"><div><h1>Mapa vivo da Missão</h1><p>Cada bolha é um distrito · tamanho = membros · cor = estado da revisão</p></div>
+<div class="badge"><span>MISSÃO LESTE DE ANGOLA</span><b id="mTot"></b></div></div>
+<div class="tools noprint mtools"><div class="chips" id="mlay" role="group" aria-label="Camada do mapa">
+<button type="button" class="chip on" data-l="mem">👥 Membros</button>
+<button type="button" class="chip" data-l="rev">✅ Revisão do livro</button>
+<button type="button" class="chip" data-l="cre">📈 Crescimento</button></div>
+<button type="button" class="btn sec" id="mloc" hidden>📍 Localizar distritos</button></div>
+<p id="mapmsg" class="mute"></p>
+<div class="mapwrap">
+<div class="mapbox"><div id="map" role="application" aria-label="Mapa dos distritos"></div><div class="mleg" id="mleg"></div></div>
+<aside class="card mpanel" id="mpanel" aria-live="polite"></aside>
+</div>
+<div class="card" style="margin-top:20px"><h2>Distritos</h2><div id="mlist"></div></div>
+</section>
+
+<section id="v-dash" class="view">
 <div class="head"><div><h1>Crescimento de Membros</h1><p>Acompanhamento da Missão Leste de Angola · ACMS 12-2026</p></div>
 <div class="badge"><span>TOTAL NO ACMS</span><b id="bTotal"></b></div></div>
 <p id="bknote" class="bknote noprint" hidden></p>
