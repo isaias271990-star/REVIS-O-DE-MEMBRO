@@ -524,7 +524,7 @@ async function enter(email){
   isAdmin=!!info.admin;
   document.querySelectorAll('[data-v],#xls,#pdf').forEach(b=>b.hidden=!info.aprovado);
   $('navEq').hidden=!(isAdmin&&info.aprovado);$('bk').hidden=!(isAdmin&&info.aprovado);
-  if(!info.aprovado){$('meRole').textContent='AGUARDA APROVAÇÃO';say('');show('pend');return}
+  if(!info.aprovado){$('pmail').textContent=email;$('meRole').textContent='AGUARDA APROVAÇÃO';say('');show('pend');return}
   say('A carregar…');if(await refresh()&&data.length)say('');show('map');
   if(isAdmin){loadEquipa();bkNota()}
 }
@@ -580,9 +580,25 @@ function leave(){
   ['dd','rd','gd','md','mi'].forEach(i=>$(i).length=0);['rq','gq','mq'].forEach(i=>$(i).value='');$('rs').value='';
   $('app').hidden=true;$('auth').hidden=false;$('msg').textContent='';
 }
+
+function erroEntrada(err,novo){
+  const m=((err&&err.message)||'').toLowerCase(),det=err?' (Detalhe: '+err.message+')':'';
+  if(!err)return novo?'A conta foi criada, mas o Supabase pede confirmação por e-mail. Avise o administrador: deve desligar «Confirm email» em Authentication.':'Não foi possível entrar.';
+  if(/already registered|already been registered|user_already_exists/.test(m))return 'Este e-mail já tem conta. Carregue em «Já tenho conta» e entre com a sua palavra-passe.';
+  if(/password.*(at least|short|weak|characters)|weak_password/.test(m))return 'A palavra-passe é fraca ou curta. Use 8 ou mais caracteres, com letras e números.'+det;
+  if(/rate limit|too many|over_.*_limit|security purposes/.test(m))return 'Demasiadas tentativas seguidas. Espere alguns minutos e tente outra vez.';
+  if(/signups? not allowed|signup.*disabled/.test(m))return 'O registo de novas contas está desligado no Supabase. Avise o administrador.';
+  if(/invalid.*email|email.*invalid|unable to validate email/.test(m))return 'O e-mail não é válido. Confira se está escrito sem espaços e com @.'+det;
+  if(/invalid login|invalid_credentials|invalid credentials/.test(m))return 'E-mail ou palavra-passe errados. Se nunca criou conta, carregue em «Primeira vez? Criar conta».';
+  if(/failed to fetch|network|load failed/.test(m))return 'Sem ligação à internet ou ao servidor. Verifique a rede e tente outra vez.';
+  return (novo?'Não foi possível criar a conta.':'Não foi possível entrar.')+det;
+}
 if(SUPABASE_URL.startsWith('https://')){
   db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   let novo=false;
+  $('pass').oninvalid=e=>e.target.setCustomValidity('A palavra-passe precisa de pelo menos 8 caracteres.');$('pass').oninput=e=>e.target.setCustomValidity('');
+  $('email').oninvalid=e=>e.target.setCustomValidity('Escreva um e-mail válido, por exemplo nome@gmail.com.');$('email').oninput=e=>e.target.setCustomValidity('');
+  $('showp').onchange=()=>{$('pass').type=$('showp').checked?'text':'password'};
   $('modo').onclick=()=>{
     novo=!novo;$('msg').textContent='';
     $('pass').minLength=novo?8:0;
@@ -590,14 +606,15 @@ if(SUPABASE_URL.startsWith('https://')){
     $('pass').autocomplete=novo?'new-password':'current-password';
     $('go').textContent=novo?'Criar conta':'Entrar';
     $('modo').textContent=novo?'Já tenho conta':'Primeira vez? Criar conta';
+    $('hint').hidden=!novo;
   };
   $('login').onsubmit=async e=>{
     e.preventDefault();$('msg').textContent='Aguarde…';
     const email=$('email').value.trim(),password=$('pass').value;
     const res=novo?await db.auth.signUp({email,password})
                   :await db.auth.signInWithPassword({email,password});
-    if(res.error||!res.data.session){
-      $('msg').textContent=novo?'Não foi possível criar a conta. Se já tem conta, escolha "Já tenho conta". A palavra-passe precisa de pelo menos 8 caracteres.':'Não foi possível entrar. Verifique o e-mail e a palavra-passe.';
+    if(res.error||!res.data||!res.data.session){
+      $('msg').textContent=erroEntrada(res.error,novo);
       return;
     }
     $('pass').value='';enter(email);

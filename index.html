@@ -23,6 +23,7 @@ button{cursor:pointer}
 .btn{background:var(--blue2);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:700}
 .btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
 .msg{color:var(--bad);min-height:1.2em;margin:0}
+.showp{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--mute)}.showp input{width:auto}.small{font-size:.8rem;margin:0}
 /* aplicação */
 #app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100vh}
 .side{background:var(--navy);color:#e2e8f0;padding:20px 14px;position:sticky;top:0;height:100vh;overflow:auto}
@@ -193,9 +194,11 @@ main{padding:10px 14px}
 <p class="mute">Missão Leste de Angola</p>
 <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
 <input id="pass" type="password" placeholder="Palavra-passe" autocomplete="current-password" required>
+<label class="showp"><input type="checkbox" id="showp"> Mostrar palavra-passe</label>
 <button class="btn" id="go">Entrar</button>
 <button class="btn sec" id="modo" type="button">Primeira vez? Criar conta</button>
 <p id="msg" class="msg" role="status"></p>
+<p id="hint" class="mute small" hidden>Passo 1: crie a conta com o seu e-mail e uma palavra-passe de 8 ou mais caracteres. Passo 2: envie o seu e-mail ao administrador para ele aprovar. Passo 3: volte a entrar.</p>
 </form>
 </div>
 
@@ -286,7 +289,7 @@ main{padding:10px 14px}
 </section>
 <section id="v-pend" class="view">
 <div class="head"><div><h1>Conta criada</h1><p>A aguardar a aprovação do administrador</p></div></div>
-<div class="card"><p>O seu pedido foi registado. Quando o administrador principal o aprovar, vai poder ver os dados do seu distrito.</p><p class="mute">Depois da aprovação, clique no botão abaixo ou volte a entrar.</p><button class="btn" id="pverif" type="button">Verificar agora</button></div>
+<div class="card"><p>O seu pedido foi registado com o e-mail <b id="pmail"></b>. <b>Envie este e-mail ao administrador</b> (por WhatsApp ou pessoalmente) para ele o aprovar. Quando o aprovar, vai poder ver os dados do seu distrito.</p><p class="mute">Depois da aprovação, clique no botão abaixo ou volte a entrar.</p><button class="btn" id="pverif" type="button">Verificar agora</button></div>
 </section>
 
 <section id="v-eq" class="view">
