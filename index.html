@@ -92,10 +92,13 @@ textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px
 .edit{background:#eff6ff;color:var(--blue);border:0;border-radius:8px;padding:7px 12px;font-weight:600}
 dialog{border:0;border-radius:16px;padding:22px;width:min(440px,92vw);box-shadow:0 20px 50px #0f172a50}
 dialog::backdrop{background:#0f172a80}
+dialog.wide{width:min(640px,94vw);max-height:92vh;overflow:auto}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.fgrid .full{grid-column:1/-1}
 dialog h2{margin:0 0 12px}
 dialog label{display:grid;gap:4px;margin:10px 0;font-weight:600;font-size:.85rem}
 .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
 @media(max-width:860px){
+.fgrid{grid-template-columns:1fr}
 #app{display:block}
 .side{position:static;height:auto;padding:10px}
 .side .logo{max-width:130px}.brand,.me,.side h6{display:none}
@@ -225,10 +228,23 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 </form>
 </dialog>
 
-<dialog id="dm"><form id="mform">
+<dialog id="dm" class="wide"><form id="mform">
 <h2 id="mtit"></h2>
-<label>Nome completo<input id="mnome" maxlength="120" required></label>
-<label>Estado<select id="mest"></select></label>
+<div class="fgrid">
+<label class="full">Nome completo<input id="mnome" maxlength="120" required></label>
+<label>Género<select id="mgen"><option value="">—</option><option>Masculino</option><option>Feminino</option></select></label>
+<label>Estado civil<select id="mciv"><option value="">—</option><option>Solteiro(a)</option><option>Casado(a)</option><option>União de facto</option><option>Viúvo(a)</option><option>Divorciado(a)</option></select></label>
+<label>Data de baptismo<input id="mbat" type="date"></label>
+<label>Pastor oficiante<input id="mofi" maxlength="120"></label>
+<label class="full">Voto<input id="mvoto" maxlength="200" placeholder="Ex.: voto n.º 12, ata de 05/2024"></label>
+<label>Nome do pai<input id="mpai" maxlength="120"></label>
+<label>Nome da mãe<input id="mmae" maxlength="120"></label>
+<label>Lugar de nascimento<input id="mlocal" maxlength="120"></label>
+<label>Telefone<input id="mtel" type="tel" maxlength="30" inputmode="tel"></label>
+<label>E-mail<input id="memail" type="email" maxlength="120"></label>
+<label>Estado na igreja<select id="mest"></select></label>
+<label class="full">Endereço<input id="mend" maxlength="250"></label>
+</div>
 <p id="mmsg" class="msg" role="status"></p>
 <div class="acts"><button class="btn sec" id="mdel" type="button" hidden>Eliminar</button><button class="btn sec" id="mcan" type="button">Cancelar</button><button class="btn" id="mok">Guardar</button></div>
 </form></dialog>

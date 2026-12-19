@@ -3,6 +3,8 @@ const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('pt-PT')
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let db=null,data=[],hist=[],sede=false,editId=null,cells=new Map(),queue={},pastores={},mem=[],memEdit=null,memTok=0,pDist=null,isAdmin=false,meEmail='',equipa=[],eqEmail=null;
+const MCAMPOS={data_batismo:'mbat',voto:'mvoto',pastor_oficiante:'mofi',pai:'mpai',mae:'mmae',estado_civil:'mciv',genero:'mgen',local_nascimento:'mlocal',telefone:'mtel',email:'memail',endereco:'mend'};
+const MCOLS='id,nome,estado,'+Object.keys(MCAMPOS).join(',');
 const ESTADOS=['Activo','Transferido','Falecido','Paradeiro desconhecido'];
 const pastorTxt=d=>pastores[d]?'Pastor do distrito: '+pastores[d]:'Pastor do distrito: sem nome registado';
 const state=r=>r.livro===null?'p':r.livro===r.acms?'c':'x';
@@ -215,7 +217,7 @@ async function loadMem(){
   $('msum').textContent='A carregar nomes…';
   let all=[],a=0;
   for(;;){
-    const r=await db.from('membros').select('id,nome,estado').eq('igreja_id',id).order('nome').order('id').range(a,a+999);
+    const r=await db.from('membros').select(MCOLS).eq('igreja_id',id).order('nome').order('id').range(a,a+999);
     if(tok!==memTok)return;
     if(r.error){$('msum').textContent='Não foi possível carregar os nomes. Verifique se correu o ficheiro membros.sql.';return}
     all=all.concat(r.data);if(r.data.length<1000)break;a+=1000;
@@ -231,6 +233,8 @@ function renderMem(){
   if(!set.length)L.append(mk('p','mute',mem.length?'Nenhum nome encontrado.':'Ainda não há nomes nesta igreja ou grupo.'));
   set.forEach((m,i)=>{
     const row=mk('div','mrow'),n=mk('div');n.append(m.nome);
+    const det=[m.genero,m.telefone,m.data_batismo?'Baptizado em '+new Date(m.data_batismo+'T12:00').toLocaleDateString('pt-PT'):''].filter(Boolean).join(' · ');
+    if(det)n.append(mk('small',null,det));
     const b=mk('button','edit','Editar');b.type='button';b.onclick=()=>openMem(m);
     row.append(mk('div','num',String(i+1)),n,mk('div',m.estado==='Activo'?'':'bad',m.estado),b);L.append(row);
   });
@@ -238,16 +242,20 @@ function renderMem(){
 const limpa=s=>s.replace(/\s+/g,' ').trim();
 function openMem(m){
   memEdit=m||null;$('mmsg').textContent='';$('mtit').textContent=m?'Editar membro':'Novo membro';
-  $('mnome').value=m?m.nome:'';$('mest').value=m?m.estado:'Activo';$('mdel').hidden=!m;$('dm').showModal();$('mnome').focus();
+  $('mnome').value=m?m.nome:'';$('mest').value=m?m.estado:'Activo';
+  for(const [k,id] of Object.entries(MCAMPOS))$(id).value=m&&m[k]?m[k]:'';
+  $('mbat').max=new Date().toISOString().slice(0,10);$('mdel').hidden=!m;$('dm').showModal();$('mnome').focus();
 }
 async function saveMem(e){
   e.preventDefault();const r=curIgreja(),nome=limpa($('mnome').value),estado=$('mest').value;
   if(!r||!nome)return;
   if(mem.some(x=>x.nome.toLowerCase()===nome.toLowerCase()&&(!memEdit||x.id!==memEdit.id))){
     $('mmsg').textContent='Já existe este nome na lista. Se for outra pessoa, junte um pormenor (ex.: "filho").';return}
+  const f={nome,estado};
+  for(const [k,id] of Object.entries(MCAMPOS))f[k]=limpa($(id).value)||null;
   $('mok').disabled=true;
-  const res=memEdit?await db.from('membros').update({nome,estado}).eq('id',memEdit.id).select('id')
-                   :await db.from('membros').insert({igreja_id:r.id,nome,estado});
+  const res=memEdit?await db.from('membros').update(f).eq('id',memEdit.id).select('id')
+                   :await db.from('membros').insert({igreja_id:r.id,...f});
   $('mok').disabled=false;
   if(res.error||(memEdit&&!res.data.length)){$('mmsg').textContent='Não foi possível guardar. Verifique a ligação e a sua permissão.';return}
   $('dm').close();await loadMem();say('Guardado.');
@@ -284,8 +292,8 @@ function memExcel(){
   const r=curIgreja();
   if(!r||!mem.length){say('Não há nomes para baixar.');return}
   if(!window.XLSX){say('Não foi possível preparar o Excel. Verifique a ligação à internet.');return}
-  const ws=XLSX.utils.json_to_sheet(mem.map((m,i)=>({'Nº':i+1,Nome:m.nome,Estado:m.estado,Igreja:r.nome,Distrito:r.distrito,Pastor:pastores[r.distrito]||''})));
-  ws['!cols']=[5,40,22,38,30,32].map(wch=>({wch}));
+  const ws=XLSX.utils.json_to_sheet(mem.map((m,i)=>({'Nº':i+1,Nome:m.nome,Estado:m.estado,Género:m.genero||'','Estado civil':m.estado_civil||'','Data de baptismo':m.data_batismo||'','Pastor oficiante':m.pastor_oficiante||'',Voto:m.voto||'','Nome do pai':m.pai||'','Nome da mãe':m.mae||'','Lugar de nascimento':m.local_nascimento||'',Telefone:m.telefone||'','E-mail':m.email||'',Endereço:m.endereco||'',Igreja:r.nome,Distrito:r.distrito,'Pastor do distrito':pastores[r.distrito]||''})));
+  ws['!cols']=[5,40,22,11,15,16,28,28,28,28,26,16,28,40,38,30,32].map(wch=>({wch}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Membros');
   XLSX.writeFile(wb,'membros-'+r.nome.replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)+'.xlsx');
 }
