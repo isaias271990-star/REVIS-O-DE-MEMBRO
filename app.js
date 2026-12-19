@@ -341,9 +341,11 @@ async function backup(){
   const bt=$('bk');bt.disabled=true;say('A preparar a cópia de segurança… pode demorar um pouco.');
   try{
     const ig=new Map(data.map(r=>[r.id,r]));
-    const m=await pagina('membros',MCOLS+',igreja_id,criado',['igreja_id','nome','id']);
+    let m=await pagina('membros',MCOLS+',igreja_id,criado',['igreja_id','nome','id']),simples=false;
+    if(m.erro){m=await pagina('membros','id,nome,estado,igreja_id,criado',['igreja_id','nome','id']);simples=!m.erro}
+    if(m.erro){say('Não foi possível ler os nomes dos membros. Verifique se correu o ficheiro membros.sql no Supabase.');return}
     const h=await pagina('historico','*',['periodo','id']);
-    if(m.erro||h.erro){say('A cópia não ficou completa ('+(m.erro||h.erro)+'). Tente de novo e, se repetir, avise o responsável de TI.');return}
+    if(h.erro){say('Não foi possível ler o histórico. Verifique se correu o ficheiro historico.sql no Supabase.');return}
     const wb=XLSX.utils.book_new();
     const add=(nome,linhas,cols)=>{const ws=XLSX.utils.json_to_sheet(linhas.length?linhas:[{}]);if(cols)ws['!cols']=cols.map(wch=>({wch}));XLSX.utils.book_append_sheet(wb,ws,nome)};
     add('Igrejas',data.map(r=>({ID:r.id,Distrito:r.distrito,Nome:r.nome,Tipo:r.org?'Organizada':'Não organizada',ACMS:r.acms,Livro:r.livro===null?'':r.livro,Ordem:r.ordem})),[14,30,45,16,8,8,8]);
@@ -354,7 +356,7 @@ async function backup(){
     const hoje=new Date(),p=n=>String(n).padStart(2,'0'),dia=hoje.getFullYear()+'-'+p(hoje.getMonth()+1)+'-'+p(hoje.getDate());
     XLSX.writeFile(wb,'copia-seguranca-'+dia+'.xlsx');
     try{localStorage.setItem(BKK,hoje.toISOString())}catch(e){}
-    bkNota();say('Cópia descarregada: '+fmt(data.length)+' igrejas e '+fmt(m.dados.length)+' nomes. Guarde o ficheiro num sítio seguro e privado.');
+    bkNota();say('Cópia descarregada: '+fmt(data.length)+' igrejas e '+fmt(m.dados.length)+' nomes. Guarde o ficheiro num sítio seguro e privado.'+(simples?' Atenção: faltam os campos novos do membro (baptismo, pais, telefone…). Corra o ficheiro ficha.sql no Supabase e faça outra cópia.':''));
   }finally{bt.disabled=false}
 }
 
