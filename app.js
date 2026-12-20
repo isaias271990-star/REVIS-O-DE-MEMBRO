@@ -773,6 +773,162 @@ async function correrImport(){
   loadMem();
 }
 
+
+/* ---------- Actualizar ACMS (administrador) ---------- */
+let acmsLido=null,pdfLib=null;
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function loadPdfJs(){
+  if(pdfLib)return pdfLib;
+  pdfLib=new Promise((res,rej)=>{
+    const sc=document.createElement('script');sc.src=PDFJS+'pdf.min.js';
+    sc.onload=async()=>{
+      try{
+        const w=await (await fetch(PDFJS+'pdf.worker.min.js')).text();
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:'text/javascript'}));
+        res(window.pdfjsLib);
+      }catch(e){rej(e)}
+    };
+    sc.onerror=()=>{pdfLib=null;rej(new Error('pdfjs'))};document.head.append(sc);
+  });
+  return pdfLib;
+}
+const numPT=s=>parseInt(String(s).replace(/\./g,''),10);
+async function lerAcmsPdf(buf){
+  const lib=await loadPdfJs();
+  const doc=await lib.getDocument({data:new Uint8Array(buf)}).promise;
+  const L=[],av=[],pastores={};let periodo=null,dist=null,sub=0,conf=null;
+  let X={agr:26,ig:198,tipo:353,cid:414,mem:541};
+  for(let p=1;p<=doc.numPages;p++){
+    const tc=await (await doc.getPage(p)).getTextContent();
+    const it=tc.items.filter(i=>i.str.trim()!=='').map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]}));
+    const pm=it.map(i=>i.s).join(' ').match(/Per[ií]odo:\s*(\d{1,2})-(\d{4})/);
+    if(pm&&!periodo)periodo=pm[2]+'-'+pm[1].padStart(2,'0')+'-01';
+    const h=it.find(i=>i.s==='Agrupamento');
+    let ytop=Infinity;
+    if(h){
+      ytop=h.y;const pick=n=>{const f=it.find(i=>i.s===n&&Math.abs(i.y-h.y)<3);return f?f.x:null};
+      X={agr:h.x,ig:pick('Igreja')??X.ig,tipo:pick('Tipo')??X.tipo,cid:pick('Cidade')??X.cid,mem:pick('Membros')??X.mem};
+    }
+    const rows=[];
+    for(const i of it.filter(i=>i.y<ytop-3).sort((a,b)=>b.y-a.y)){
+      const r=rows[rows.length-1];
+      if(r&&Math.abs(r.y-i.y)<=3)r.it.push(i);else rows.push({y:i.y,it:[i]});
+    }
+    for(const r of rows){
+      r.it.sort((a,b)=>a.x-b.x);
+      const txt=r.it.map(i=>i.s).join(' ');
+      if(/P[áa]gina\s+\d+\s+de/.test(txt))continue;
+      const tot=txt.match(/Total\s+Igreja:\s*([\d.]+).*?Grupo:\s*([\d.]+).*?Membros\s+([\d.]+)/);
+      if(tot){conf={igrejas:numPT(tot[1]),grupos:numPT(tot[2]),membros:numPT(tot[3])};continue}
+      const isNum=i=>/^[\d.]+$/.test(i.s)&&i.x>=X.mem-30;
+      const num=r.it.find(isNum);
+      const agr=r.it.filter(i=>i.x<X.ig-12&&!isNum(i));
+      const dtxt=agr.filter(i=>i.x<X.agr+12).map(i=>i.s).join(' ');
+      const ptxt=agr.filter(i=>i.x>=X.agr+12).map(i=>i.s).join(' ');
+      const ig=r.it.filter(i=>i.x>=X.ig-12&&i.x<X.tipo-8&&!isNum(i));
+      const tipo=r.it.find(i=>i.x>=X.tipo-8&&i.x<X.cid-8&&!isNum(i));
+      if(dtxt){if(dtxt!==dist)sub=0;dist=dtxt}
+      if(ptxt&&dist)pastores[dist]=((pastores[dist]||'')+' '+ptxt).trim();
+      if(tipo&&ig.length&&num){
+        L.push({distrito:dist,nome:ig.map(i=>i.s).join(' '),tipo:tipo.s,membros:numPT(num.s)});sub+=numPT(num.s);
+      }else if(num&&!tipo&&!ig.length){
+        if(sub!==numPT(num.s))av.push('O subtotal de '+dist+' no ficheiro ('+num.s+') não bate com a soma das linhas ('+fmt(sub)+').');
+        sub=0;
+      }else if(ig.length||tipo){av.push('Linha não reconhecida: '+txt.slice(0,80))}
+    }
+  }
+  return{periodo,linhas:L,conf,avisos:av,pastores};
+}
+function lerAcmsExcel(buf,nome){
+  let wb;
+  if(/\.csv$/i.test(nome)){
+    let txt;try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){txt=new TextDecoder('windows-1252').decode(buf)}
+    const l1=txt.split(/\r?\n/)[0]||'';wb=XLSX.read(txt,{type:'string',FS:(l1.split(';').length>l1.split(',').length)?';':','});
+  }else wb=XLSX.read(buf,{type:'array'});
+  const all=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}).filter(r=>r.some(c=>String(c).trim()!==''));
+  const hi=all.findIndex(r=>r.some(c=>/^membros$|^n[uú]mero de membros$|^total$/.test(norm(c)))&&r.some(c=>/^(igreja|nome|igreja ou grupo)$/.test(norm(c))));
+  if(hi<0)throw new Error('cabecalho');
+  const H=all[hi].map(norm),f=(...n)=>H.findIndex(x=>n.includes(x));
+  const cd=f('distrito','agrupamento'),ci=f('igreja','nome','igreja ou grupo'),ct=f('tipo'),cm=f('membros','numero de membros','total');
+  if(ci<0||cm<0)throw new Error('cabecalho');
+  const L=[];let dist=null;
+  for(const r of all.slice(hi+1)){
+    if(cd>=0&&String(r[cd]).trim())dist=String(r[cd]).trim();
+    const n=String(r[ci]).trim(),m=r[cm];
+    if(!n||m===''||isNaN(numPT(m)))continue;
+    if(!dist)continue;
+    L.push({distrito:dist,nome:n,tipo:ct>=0?String(r[ct]).trim():'',membros:numPT(m)});
+  }
+  return{periodo:null,linhas:L,conf:null,avisos:[],pastores:{}};
+}
+function casarAcms(linhas){
+  const por=new Map(),porNome=new Map();
+  for(const r of data){
+    const k=norm(r.distrito)+'|'+norm(r.nome);if(!por.has(k))por.set(k,[]);por.get(k).push(r);
+    const n=norm(r.nome);if(!porNome.has(n))porNome.set(n,[]);porNome.get(n).push(r);
+  }
+  const usados=new Set(),out=[];
+  for(const l of linhas){
+    const org=/^igreja/i.test(l.tipo)?true:/^grupo/i.test(l.tipo)?false:null;
+    let ig=(por.get(norm(l.distrito)+'|'+norm(l.nome))||[]).find(x=>!usados.has(x.id)),movida=false;
+    if(!ig){const c=(porNome.get(norm(l.nome))||[]).filter(x=>!usados.has(x.id));if(c.length===1){ig=c[0];movida=true}}
+    if(ig)usados.add(ig.id);
+    out.push({l,ig,org:org===null?(ig?ig.org:true):org,movida});
+  }
+  return{out,ausentes:data.filter(r=>!usados.has(r.id))};
+}
+function pvAcms(){
+  const A=acmsLido,box=$('aprev');box.textContent='';$('aok').hidden=true;
+  if(!A.linhas.length){$('amsg2').textContent='Não encontrei nenhuma igreja neste ficheiro. Confirme que é o relatório «Total de Membros por Igreja» do ACMS.';return}
+  const {out,ausentes}=casarAcms(A.linhas);A.casado=out;A.ausentes=ausentes;
+  const tot=sum(A.linhas,l=>l.membros),nI=out.filter(o=>o.org).length;
+  const novas=out.filter(o=>!o.ig),mov=out.filter(o=>o.ig&&o.movida),alt=out.filter(o=>o.ig&&o.ig.acms!==o.l.membros),igual=out.length-novas.length-alt.length;
+  const antes=sum(data,r=>r.acms);
+  box.append(mk('p',null,'Ficheiro lido: '+fmt(A.linhas.length)+' linhas ('+fmt(nI)+' igrejas e '+fmt(out.length-nI)+' grupos), total de '+fmt(tot)+' membros.'));
+  if(A.conf){
+    const ok=A.conf.membros===tot&&A.conf.igrejas+A.conf.grupos===A.linhas.length;
+    const p=mk('p',ok?'ok':'bad',ok?'✔ Confere com o total do próprio ficheiro ('+fmt(A.conf.membros)+' membros, '+fmt(A.conf.igrejas+A.conf.grupos)+' linhas).':'⚠ Não confere com o total do ficheiro ('+fmt(A.conf.membros)+' membros, '+fmt(A.conf.igrejas+A.conf.grupos)+' linhas). Confira antes de aplicar.');box.append(p)}
+  A.avisos.slice(0,6).forEach(a=>box.append(mk('p','bad small',a)));
+  const g=mk('div','mst');
+  for(const [n,v] of [['Hoje no site',fmt(antes)],['Novo total',fmt(tot)],['Diferença',(tot-antes>0?'+':'')+fmt(tot-antes)],['Números alterados',fmt(alt.length)],['Sem mudança',fmt(igual)],['Novas',fmt(novas.length)],['Mudaram de distrito',fmt(mov.length)],['Já não aparecem',fmt(ausentes.length)]]){const c=mk('div');c.append(mk('b',null,v),mk('span',null,n));g.append(c)}
+  box.append(g);
+  const lista=(tit,arr,f)=>{if(!arr.length)return;box.append(mk('h3','dh',tit+' ('+fmt(arr.length)+')'));arr.slice(0,12).forEach(x=>box.append(mk('p','small',f(x))));if(arr.length>12)box.append(mk('p','mute small','… e mais '+fmt(arr.length-12)+'.'))};
+  lista('Maiores alterações',alt.sort((a,b)=>Math.abs(b.l.membros-b.ig.acms)-Math.abs(a.l.membros-a.ig.acms)),o=>o.l.distrito+' · '+o.ig.nome+': '+fmt(o.ig.acms)+' → '+fmt(o.l.membros));
+  lista('Novas igrejas ou grupos',novas,o=>o.l.distrito+' · '+o.l.nome+' ('+(o.org?'igreja':'grupo')+', '+fmt(o.l.membros)+')');
+  lista('Mudaram de distrito',mov,o=>o.ig.nome+': '+o.ig.distrito+' → '+o.l.distrito);
+  lista('Já não aparecem no ficheiro',ausentes,r=>r.distrito+' · '+r.nome+' ('+fmt(r.acms)+')');
+  if(!$('apm').value){const d=new Date();$('apm').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+  $('amsg2').textContent='';$('aok').hidden=false;
+}
+async function lerAcms(){
+  const f=$('afile').files[0];if(!f)return;
+  $('aprev').textContent='';$('aok').hidden=true;$('amsg2').style.color='';$('amsg2').textContent='A ler o ficheiro…';
+  try{
+    const buf=await f.arrayBuffer();
+    acmsLido=/\.pdf$/i.test(f.name)?await lerAcmsPdf(buf):lerAcmsExcel(buf,f.name);
+    if(acmsLido.periodo)$('apm').value=acmsLido.periodo.slice(0,7);
+    pvAcms();
+  }catch(e){
+    $('amsg2').textContent=/cabecalho/.test(e.message)?'Não encontrei as colunas «Igreja» e «Membros» neste ficheiro.':'Não foi possível ler este ficheiro. Confirme que é o relatório do ACMS (PDF) ou um Excel com as colunas Distrito, Igreja, Tipo e Membros.';
+  }
+}
+async function aplicarAcms(){
+  const A=acmsLido;if(!A||!A.casado)return;
+  const m=$('apm').value;if(!m){$('amsg2').textContent='Escolha o mês a que os números dizem respeito.';return}
+  const per=m+'-01',ult=hist.reduce((a,x)=>x.periodo>a?x.periodo:a,'');
+  if(ult&&per<ult.slice(0,7)+'-01'){$('amsg2').textContent='Esse mês é anterior ao último período guardado ('+mes(ult)+').';return}
+  const nova=A.casado.filter(o=>!o.ig).length;
+  if(!confirm('Vai actualizar os números do ACMS para '+mes(per)+' ('+fmt(A.casado.length)+' linhas, '+fmt(nova)+' novas). O período anterior fica guardado no histórico. Continuar?'))return;
+  $('aok').disabled=true;$('amsg2').style.color='';$('amsg2').textContent='A gravar…';
+  const linhas=A.casado.map(o=>({id:o.ig?o.ig.id:null,distrito:o.l.distrito,nome:o.l.nome,organizada:o.org,acms:o.l.membros}));
+  const r=await db.rpc('actualizar_acms',{p_periodo:per,p_linhas:linhas,p_ausentes_a_zero:$('azero').checked});
+  $('aok').disabled=false;
+  if(r.error){$('amsg2').textContent=/anterior/.test(r.error.message)?'Esse mês é anterior ao último período guardado.':'Não foi possível actualizar. Verifique se correu o ficheiro acms.sql no Supabase.';return}
+  acmsLido=null;$('afile').value='';$('aprev').textContent='';$('aok').hidden=true;
+  await refresh();show('dash');
+  say('ACMS actualizado para '+mes(per)+': '+fmt(r.data.actualizadas)+' actualizadas, '+fmt(r.data.novas)+' novas, total '+fmt(r.data.membros)+' membros.');
+}
+
 /* ---------- Cópia de segurança (administrador) ---------- */
 const BKK='revis_backup';
 function bkGet(){try{return localStorage.getItem(BKK)||''}catch(e){return ''}}
@@ -840,7 +996,7 @@ async function enter(email){
   const me=await db.rpc('eu'),info=me.error||!me.data||!me.data[0]?{aprovado:true,admin:false}:me.data[0];
   isAdmin=!!info.admin;
   document.querySelectorAll('[data-v],#xls,#pdf').forEach(b=>b.hidden=!info.aprovado);
-  $('navEq').hidden=!(isAdmin&&info.aprovado);$('bk').hidden=!(isAdmin&&info.aprovado);$('navAud').hidden=!(isAdmin&&info.aprovado);
+  $('navEq').hidden=!(isAdmin&&info.aprovado);$('bk').hidden=!(isAdmin&&info.aprovado);$('navAud').hidden=!(isAdmin&&info.aprovado);$('navAcms').hidden=!(isAdmin&&info.aprovado);
   if(!info.aprovado){$('pmail').textContent=email;$('meRole').textContent='AGUARDA APROVAÇÃO';say('');show('pend');return}
   say('A carregar…');if(await refresh()&&data.length)say('');show('map');
   if(isAdmin){loadEquipa();bkNota()}
@@ -946,6 +1102,7 @@ if(SUPABASE_URL.startsWith('https://')){
   $('rpd').oninput=renderRel;$('rpgo').onclick=()=>window.print();
   $('ad').oninput=()=>loadAud(true);$('ago').onclick=()=>loadAud(true);$('amais').onclick=()=>loadAud(false);
   $('minc').onchange=renderMem;
+  $('afile').onchange=lerAcms;$('aok').onclick=aplicarAcms;
   $('mimp').onclick=openImport;$('ifile').onchange=lerFicheiro;$('isheet').onchange=escolherFolha;$('icheck').onclick=prevImport;$('iok').onclick=correrImport;$('icancel').onclick=()=>{impStop=true;$('dimp').close()};
   $('xls').onclick=excel;$('bk').onclick=backup;
   $('pdf').onclick=()=>{show('rev');window.print()};

@@ -133,7 +133,7 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 .av{background:linear-gradient(135deg,var(--orange),#f0c14b);color:#0b1f3a}
 .side nav button.on{background:var(--orange);color:#0b1f3a;box-shadow:0 4px 12px #d99a1e55}
 main{padding:14px 28px 40px}
-#v-map .head,#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head,#v-eq .head,#v-qual .head,#v-rel .head,#v-aud .head{background:linear-gradient(120deg,#1e3a8a,#1d4ed8 60%,#3b82f6);color:#fff;border-radius:22px;padding:26px 28px;margin-bottom:22px;align-items:center}
+#v-map .head,#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head,#v-eq .head,#v-qual .head,#v-rel .head,#v-aud .head,#v-acms .head{background:linear-gradient(120deg,#1e3a8a,#1d4ed8 60%,#3b82f6);color:#fff;border-radius:22px;padding:26px 28px;margin-bottom:22px;align-items:center}
 .head p{color:#dbe7ff}
 .head h1{font-size:1.7rem}
 .head .btn{background:var(--orange);color:#0b1f3a}
@@ -238,6 +238,7 @@ main{padding:10px 14px}
 <button data-v="qual">🧪 Qualidade dos dados</button>
 <button data-v="rel">📄 Relatório do distrito</button>
 <button data-v="aud" id="navAud" hidden>🕒 Alterações</button>
+<button data-v="acms" id="navAcms" hidden>🔄 Actualizar ACMS</button>
 <button data-v="eq" id="navEq" hidden>👤 Equipa</button>
 <h6>RELATÓRIOS</h6>
 <button id="xls" type="button">📥 Baixar Excel</button>
@@ -338,6 +339,18 @@ main{padding:10px 14px}
 <div class="head"><div><h1>Registo de alterações</h1><p>Quem mudou o quê, e quando (só administradores)</p></div></div>
 <div class="tools noprint"><select id="ad" aria-label="Distrito"></select><button class="btn sec" id="ago" type="button">Actualizar</button></div>
 <div class="card"><div id="alist"></div><button class="btn sec" id="amais" type="button" hidden style="margin-top:12px">Ver mais antigas</button></div>
+</section>
+
+<section id="v-acms" class="view">
+<div class="head"><div><h1>Actualizar números do ACMS</h1><p>Carregue o relatório «Total de Membros por Igreja» do mês (PDF ou Excel)</p></div></div>
+<div class="card">
+<div class="tools noprint"><input id="afile" type="file" accept=".pdf,.xlsx,.xls,.csv"><label class="showp">Mês dos números <input id="apm" type="month"></label></div>
+<label class="showp"><input type="checkbox" id="azero"> Pôr a 0 as igrejas e grupos que já não aparecem no ficheiro</label>
+<p id="amsg2" class="msg" role="status"></p>
+<div id="aprev"></div>
+<div class="acts" style="justify-content:flex-start"><button class="btn" id="aok" type="button" hidden>Aplicar actualização</button></div>
+<p class="mute small">Ao aplicar, o mês anterior fica guardado no histórico (é o que desenha o gráfico de crescimento) e os números do livro não se alteram. Cada alteração fica no registo de alterações.</p>
+</div>
 </section>
 <section id="v-pend" class="view">
 <div class="head"><div><h1>Conta criada</h1><p>A aguardar a aprovação do administrador</p></div></div>
