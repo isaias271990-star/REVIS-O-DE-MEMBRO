@@ -74,7 +74,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px
 .dh .mute{font-weight:400}
 .mrow{grid-template-columns:36px minmax(0,1fr) 170px 80px}
 .mrow .num:first-child{color:var(--mute)}
-.erow{grid-template-columns:minmax(0,1fr) 210px 90px 90px}
+.erow{grid-template-columns:minmax(0,1fr) 150px 80px 90px 44px}
 .erow .edit.del{background:#fef2f2;color:var(--bad)}
 .pill.c{background:#e8efff;color:#1e3a8a}
 .view{display:none}.view.on{display:block}
@@ -111,7 +111,7 @@ main{padding:16px}.head h1{font-size:1.4rem}
 .bar{grid-template-columns:100px minmax(0,1fr) 60px}
 .row{grid-template-columns:repeat(3,minmax(0,1fr))}.row>div:first-child{grid-column:1/-1}.head2{display:none}
 .trow{grid-template-columns:minmax(0,1fr) 70px}.trow>:nth-child(2){display:none}
-.erow{grid-template-columns:repeat(2,minmax(0,1fr))}.erow>div:first-child{grid-column:1/-1}
+.erow{grid-template-columns:repeat(3,minmax(0,1fr))}.erow>div:first-child{grid-column:1/-1}
 .mrow{grid-template-columns:30px minmax(0,1fr) 70px}.mrow>:nth-child(3){display:none}
 }
 @media print{
@@ -133,7 +133,7 @@ main{padding:0}.badge{box-shadow:none;border:1px solid #bbb;color:#000;backgroun
 .av{background:linear-gradient(135deg,var(--orange),#f0c14b);color:#0b1f3a}
 .side nav button.on{background:var(--orange);color:#0b1f3a;box-shadow:0 4px 12px #d99a1e55}
 main{padding:14px 28px 40px}
-#v-map .head,#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head,#v-eq .head{background:linear-gradient(120deg,#1e3a8a,#1d4ed8 60%,#3b82f6);color:#fff;border-radius:22px;padding:26px 28px;margin-bottom:22px;align-items:center}
+#v-map .head,#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head,#v-eq .head,#v-qual .head,#v-rel .head,#v-aud .head{background:linear-gradient(120deg,#1e3a8a,#1d4ed8 60%,#3b82f6);color:#fff;border-radius:22px;padding:26px 28px;margin-bottom:22px;align-items:center}
 .head p{color:#dbe7ff}
 .head h1{font-size:1.7rem}
 .head .btn{background:var(--orange);color:#0b1f3a}
@@ -155,7 +155,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--orange);outline-
 .side nav button{display:block;flex:0 0 auto;text-align:center;white-space:nowrap;font-size:.72rem;padding:8px 12px}
 main{padding:10px 14px}
 }
-@media print{#v-map .head,#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head{background:none;color:#000;padding:0}.head p{color:#555}}
+@media print{#v-qual .head,#v-aud .head,#v-map .head,#v-dash .head,#v-rev .head,#v-igr .head,#v-mem .head{background:none;color:#000;padding:0}.head p{color:#555}}
 
 /* mapa vivo */
 .chips{display:flex;gap:8px;flex-wrap:wrap}
@@ -183,6 +183,25 @@ main{padding:10px 14px}
 .pin-mode #map{cursor:crosshair}
 @media(max-width:860px){.mapwrap{grid-template-columns:minmax(0,1fr)}.mapbox,#map{min-height:380px;height:380px}.mpanel{position:static}.mleg{font-size:.68rem;padding:6px 9px}.mrow2{grid-template-columns:14px minmax(0,1fr) 70px auto}.mrow2 .pb{display:none}}
 @media print{#v-map .mapbox,#v-map .mtools{display:none}.mapwrap{display:block}}
+
+/* novidades */
+.report{background:#fff;color:#111;border:1px solid var(--line);border-radius:14px;padding:28px;max-width:900px}
+.report .rh{display:flex;align-items:center;gap:18px;background:#0b1f3a;color:#fff;border-radius:12px;padding:14px 18px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.report .rh img{height:54px}.report .rh h2{margin:0;font-size:1.15rem}.report .rh p{margin:2px 0 0;font-size:.85rem;opacity:.85}
+.report h3{margin:22px 0 6px;font-size:1rem;border-bottom:2px solid #0b1f3a;padding-bottom:3px}
+.report table{width:100%;border-collapse:collapse;font-size:.85rem}.report th,.report td{border:1px solid #cbd5e1;padding:4px 7px;text-align:left}.report th{background:#eef2f9}.report td.n,.report th.n{text-align:right;font-variant-numeric:tabular-nums}
+.report .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.report .kp div{border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px}.report .kp b{display:block;font-size:1.25rem}.report .kp span{font-size:.7rem;text-transform:uppercase;color:#475569}
+.report .sig{display:grid;grid-template-columns:1fr 1fr;gap:34px 40px;margin-top:46px}.report .sig div{border-top:1px solid #111;padding-top:4px;font-size:.8rem}
+.qrow{display:grid;grid-template-columns:minmax(0,1.4fr) 60px 70px repeat(3,minmax(50px,.5fr)) auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:.88rem}
+.qr{display:grid;grid-template-columns:90px minmax(0,1fr) 90px auto;gap:10px;align-items:center;padding:6px 0}.qr small{display:block;color:var(--mute);font-size:.8rem}
+.qrow.h{font-weight:700;color:var(--mute);font-size:.72rem;text-transform:uppercase}.qgrp{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.arow{display:grid;grid-template-columns:150px 190px minmax(0,1fr);gap:12px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:.86rem}.arow small{color:var(--mute);display:block}
+.imap{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:12px 0}.imap label{font-size:.8rem}
+.iprev table{width:100%;border-collapse:collapse;font-size:.78rem;margin:8px 0}.iprev td,.iprev th{border:1px solid var(--line);padding:3px 6px;text-align:left}
+.ibar{background:#e3eaf5;border-radius:6px;height:10px;margin:8px 0}.ibar i{display:block;height:100%;background:var(--blue2);border-radius:6px;width:0}
+@media(max-width:860px){.qrow{grid-template-columns:minmax(0,1fr) 50px 60px}.qrow>:nth-child(n+4){display:none}.arow{grid-template-columns:1fr}.imap{grid-template-columns:1fr}.report .kp{grid-template-columns:1fr 1fr}}
+@media print{.report{border:0;padding:0;max-width:none}.report table{font-size:.75rem}}
+@media(min-width:861px) and (max-height:980px){.side nav button{padding:7px 12px;font-size:.92rem}.side .av{width:52px;height:52px;font-size:1.3rem}.side h6{margin:10px 6px 2px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -214,11 +233,15 @@ main{padding:10px 14px}
 <button data-v="rev">✅ Revisão</button>
 <button data-v="igr">⛪ Igrejas e grupos</button>
 <button data-v="mem">👥 Membros</button>
+<button data-v="qual">🧪 Qualidade dos dados</button>
+<button data-v="rel">📄 Relatório do distrito</button>
+<button data-v="aud" id="navAud" hidden>🕒 Alterações</button>
 <button data-v="eq" id="navEq" hidden>👤 Equipa</button>
 <h6>RELATÓRIOS</h6>
 <button id="xls" type="button">📥 Baixar Excel</button>
 <button id="pdf" type="button">🖨️ Guardar PDF</button>
 <button id="bk" type="button" hidden>💾 Cópia de segurança</button>
+<button id="mudasen" type="button">🔑 Mudar palavra-passe</button>
 <button id="out" type="button">🚪 Sair</button>
 </nav>
 </aside>
@@ -282,10 +305,30 @@ main{padding:10px 14px}
 </section>
 <section id="v-mem" class="view">
 <div class="head"><div><h1>Lista de Membros</h1><p id="mpast"></p></div>
-<div class="noprint acts2"><button class="btn" id="madd" type="button">➕ Novo membro</button><button class="btn sec" id="mpaste" type="button">📋 Colar lista</button><button class="btn sec" id="mxls" type="button">📥 Excel</button><button class="btn sec" id="mprint" type="button">🖨️ Imprimir</button></div></div>
-<div class="tools noprint"><select id="md" aria-label="Distrito"></select><select id="mi" aria-label="Igreja ou grupo"></select><input id="mq" type="search" placeholder="Procurar nome" aria-label="Procurar nome"></div>
+<div class="noprint acts2"><button class="btn" id="madd" type="button">➕ Novo membro</button><button class="btn sec" id="mpaste" type="button">📋 Colar lista</button><button class="btn sec" id="mimp" type="button">📥 Importar ficheiro</button><button class="btn sec" id="mxls" type="button">📥 Excel</button><button class="btn sec" id="mprint" type="button">🖨️ Imprimir</button></div></div>
+<div class="tools noprint"><select id="md" aria-label="Distrito"></select><select id="mi" aria-label="Igreja ou grupo"></select><input id="mq" type="search" placeholder="Procurar nome" aria-label="Procurar nome"><label class="showp"><input type="checkbox" id="minc"> Só fichas incompletas</label></div>
 <p id="msum" class="mute"></p>
 <div id="mlist"></div>
+</section>
+
+<section id="v-qual" class="view">
+<div class="head"><div><h1>Qualidade dos dados</h1><p>Fichas por preencher e nomes que podem estar repetidos</p></div></div>
+<div class="tools noprint"><select id="qd" aria-label="Distrito"></select><button class="btn sec" id="qgo" type="button">Actualizar</button></div>
+<p id="qmsg" class="mute"></p>
+<div class="card"><h2>Fichas incompletas</h2><p class="mute small">Conta data de baptismo, género, estado civil, pai, mãe e lugar de nascimento. Não conta quem já faleceu.</p><div id="qfich"></div></div>
+<div class="card" style="margin-top:20px"><h2>Nomes possivelmente repetidos</h2><p class="mute small">«Provável» = mesmo nome, mesmo pai e mesma mãe. «Possível» = só o nome é igual (pode ser outra pessoa).</p><div id="qrep"></div></div>
+</section>
+
+<section id="v-rel" class="view">
+<div class="head noprint"><div><h1>Relatório do distrito</h1><p>Documento oficial para imprimir ou guardar em PDF</p></div></div>
+<div class="tools noprint"><select id="rpd" aria-label="Distrito"></select><button class="btn" id="rpgo" type="button">🖨️ Imprimir / Guardar PDF</button></div>
+<div id="rpbody" class="report"></div>
+</section>
+
+<section id="v-aud" class="view">
+<div class="head"><div><h1>Registo de alterações</h1><p>Quem mudou o quê, e quando (só administradores)</p></div></div>
+<div class="tools noprint"><select id="ad" aria-label="Distrito"></select><button class="btn sec" id="ago" type="button">Actualizar</button></div>
+<div class="card"><div id="alist"></div><button class="btn sec" id="amais" type="button" hidden style="margin-top:12px">Ver mais antigas</button></div>
 </section>
 <section id="v-pend" class="view">
 <div class="head"><div><h1>Conta criada</h1><p>A aguardar a aprovação do administrador</p></div></div>
@@ -355,6 +398,27 @@ main{padding:10px 14px}
 <label>Acesso<select id="edist"></select></label>
 <p id="emsg" class="msg" role="status"></p>
 <div class="acts"><button class="btn sec" id="ecan" type="button">Cancelar</button><button class="btn" id="eok">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dsen"><form id="sform">
+<h2 id="stit">Mudar palavra-passe</h2>
+<p id="semail" class="mute"></p>
+<label id="sl1">Nova palavra-passe<input id="s1" type="password" minlength="8" autocomplete="new-password"></label>
+<label id="sl2">Repita a nova palavra-passe<input id="s2" type="password" minlength="8" autocomplete="new-password"></label>
+<div id="sadm" hidden><button class="btn sec" id="sgen" type="button">Gerar palavra-passe</button><p class="mute small">Entregue-a à pessoa em privado e peça-lhe que a mude logo em «Mudar palavra-passe».</p></div>
+<p id="smsg" class="msg" role="status"></p>
+<div class="acts"><button class="btn sec" id="scan" type="button">Cancelar</button><button class="btn" id="sok">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dimp" class="wide"><form id="iform">
+<h2>Importar membros de um ficheiro</h2>
+<p class="mute small">Aceita Excel (.xlsx) ou CSV. A primeira linha deve ter os títulos das colunas. Nada é gravado antes de ver a pré-visualização e confirmar.</p>
+<input id="ifile" type="file" accept=".xlsx,.xls,.csv">
+<div id="ifolha" hidden><label>Folha<select id="isheet"></select></label></div>
+<div id="imap" hidden></div>
+<div id="iprev" hidden></div>
+<p id="imsg" class="msg" role="status"></p>
+<div class="acts"><button class="btn sec" id="icancel" type="button">Fechar</button><button class="btn sec" id="icheck" type="button" hidden>Ver pré-visualização</button><button class="btn" id="iok" type="button" hidden>Importar</button></div>
 </form></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

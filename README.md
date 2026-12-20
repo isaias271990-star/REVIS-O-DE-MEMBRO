@@ -24,3 +24,10 @@ O administrador tem o botão **💾 Cópia de segurança** no menu. Descarrega u
 
 ## Mapa vivo
 A página inicial é um mapa da Missão: uma bolha por distrito (tamanho = membros; cor = estado da revisão, ou crescimento). Para funcionar, correr `mapa.sql` uma vez no Supabase. Depois, em «Localizar distritos», o mapa procura sozinho cada distrito (serviço OpenStreetMap) e guarda a posição; qualquer pino pode ser corrigido com «Mover pino».
+
+## Novidades (executar `novidades.sql` uma vez no Supabase)
+- **Palavra-passe**: cada pessoa muda a sua em «Mudar palavra-passe»; o administrador define uma nova a quem a perdeu (botão 🔑 na Equipa).
+- **Alterações** (só administrador): quem mudou o quê e quando; guarda números do livro, membros, pastores e igrejas.
+- **Qualidade dos dados**: fichas incompletas por igreja e nomes possivelmente repetidos.
+- **Relatório do distrito**: página pronta a imprimir ou guardar em PDF, com linhas de assinatura.
+- **Importar ficheiro** (em Membros): Excel ou CSV, com escolha das colunas, pré-visualização e avisos antes de gravar.
