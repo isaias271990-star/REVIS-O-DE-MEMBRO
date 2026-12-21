@@ -36,7 +36,7 @@ function show(v){
 function distHead(d,edit){
   const h=mk('h3','dh',d);
   h.append(mk('span','mute',' · '+pastorTxt(d).replace('Pastor do distrito','Pastor')));
-  if(edit){const b=mk('button','edit noprint','✎ Pastor');b.type='button';b.style.marginLeft='10px';b.onclick=()=>openPastor(d);h.append(b)}
+  if(edit){const b=mk('button','edit noprint','Pastor');b.type='button';b.style.marginLeft='10px';b.onclick=()=>openPastor(d);h.append(b)}
   return h;
 }
 /* ---------- Dashboard ---------- */
@@ -168,7 +168,7 @@ function renderIgr(){
 function fillDlgDistritos(){
   const s=$('fd');s.length=0;
   for(const d of distritos())s.add(new Option(d,d));
-  if(sede)s.add(new Option('➕ Novo distrito…','__novo'));
+  if(sede)s.add(new Option('+ Novo distrito…','__novo'));
 }
 function toggleNovo(){$('lnovo').hidden=$('fd').value!=='__novo'}
 function openDlg(r){
@@ -410,7 +410,7 @@ function paintPanel(d){
   bt('Abrir revisão',()=>{$('rd').value=d;renderRev();show('rev')});
   bt('Igrejas e grupos',()=>{$('gd').value=d;renderIgr();show('igr')},'sec');
   bt('Membros',()=>{$('md').value=d;show('mem')},'sec');
-  bt(locs[o.d]?'📍 Mover pino':'📍 Colocar pino',()=>pedirPino(d),'sec');
+  bt(locs[o.d]?'Mover pino':'Colocar pino',()=>pedirPino(d),'sec');
   P.append(a);
 }
 function paintList(){
@@ -421,7 +421,7 @@ function paintList(){
     const dot=mk('span','dot');dot.style.background=corDe(o);
     const pb=mk('div','pb'),i=mk('i');i.style.width=Math.max(2,o.mem*100/max)+'%';pb.append(i);
     r.append(dot,mk('span',null,o.d),pb,mk('span','num',fmt(o.mem)));
-    if(locs[o.d])r.append(mk('span','sem',''));else{const b=mk('button','edit noprint','📍 Colocar');b.type='button';b.onclick=e=>{e.stopPropagation();pedirPino(o.d)};r.append(b)}
+    if(locs[o.d])r.append(mk('span','sem',''));else{const b=mk('button','edit noprint','Colocar pino');b.type='button';b.onclick=e=>{e.stopPropagation();pedirPino(o.d)};r.append(b)}
     L.append(r);
   }
 }
@@ -996,7 +996,7 @@ async function enter(email){
   const me=await db.rpc('eu'),info=me.error||!me.data||!me.data[0]?{aprovado:true,admin:false}:me.data[0];
   isAdmin=!!info.admin;
   document.querySelectorAll('[data-v],#xls,#pdf').forEach(b=>b.hidden=!info.aprovado);
-  $('navEq').hidden=!(isAdmin&&info.aprovado);$('bk').hidden=!(isAdmin&&info.aprovado);$('navAud').hidden=!(isAdmin&&info.aprovado);$('navAcms').hidden=!(isAdmin&&info.aprovado);
+  $('navEq').hidden=!(isAdmin&&info.aprovado);$('bk').hidden=!(isAdmin&&info.aprovado);$('admBloc').hidden=!(isAdmin&&info.aprovado);$('navAud').hidden=!(isAdmin&&info.aprovado);$('navAcms').hidden=!(isAdmin&&info.aprovado);
   if(!info.aprovado){$('pmail').textContent=email;$('meRole').textContent='AGUARDA APROVAÇÃO';say('');show('pend');return}
   say('A carregar…');if(await refresh()&&data.length)say('');show('map');
   if(isAdmin){loadEquipa();bkNota()}
@@ -1011,7 +1011,7 @@ async function loadEquipa(){
 function renderEquipa(){
   const L=$('eqlist');L.textContent='';
   const pend=equipa.filter(x=>x.estado==='pendente'),ap=equipa.filter(x=>x.estado!=='pendente');
-  $('navEq').textContent='👤 Equipa'+(pend.length?' ('+pend.length+')':'');
+  $('navEqT').textContent='Equipa'+(pend.length?' ('+pend.length+')':'');
   L.append(mk('h3','dh','Pedidos a aguardar aprovação ('+pend.length+')'));
   if(!pend.length)L.append(mk('p','mute','Nenhum pedido pendente.'));
   for(const x of pend){
@@ -1027,7 +1027,7 @@ function renderEquipa(){
     const alt=mk('button','edit','Alterar');alt.type='button';alt.onclick=()=>openEq(x,'Alterar acesso');
     const del=mk('button','edit del','Remover');del.type='button';del.onclick=()=>removerEq(x);
     if(x.admin||x.email.toLowerCase()===meEmail.toLowerCase())del.hidden=true;
-    const pw=mk('button','edit','🔑');pw.type='button';pw.title='Definir nova palavra-passe';pw.onclick=()=>openSenha(x.email);
+    const pw=mk('button','edit','Senha');pw.type='button';pw.title='Definir nova palavra-passe';pw.onclick=()=>openSenha(x.email);
     row.append(n,mk('span','pill '+(x.admin?'c':'a'),x.admin?'Administrador':'Aprovado'),alt,del,pw);L.append(row);
   }
 }
