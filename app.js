@@ -51,8 +51,8 @@ function periodos(d){
   }
   return Object.values(m).sort((a,b)=>a.p.localeCompare(b.p)).map((t,i,a)=>({...t,v:i?t.acms-a[i-1].acms:null}));
 }
-function lineChart(list){
-  const box=$('chart');
+function lineChart(list,box){
+  box=box||$('chart');
   if(!list.length){box.textContent='Ainda não há períodos guardados.';return}
   const W=620,H=260,L=60,R=18,T=16,B=34;
   const full=list.map(t=>t.total&&t.l===t.total?t.livro:null);
@@ -345,18 +345,57 @@ function pager(box,total,page,size,go){
   const b=(t,p,dis)=>{const x=mk('button','btn sec',t);x.type='button';x.disabled=dis;x.onclick=()=>go(p);return x};
   box.append(b('« Anterior',page-1,page<=1),mk('span','mute','Página '+page+' de '+n),b('Seguinte »',page+1,page>=n));
 }
+
+function ringSvg(parts,centro){
+  const C=2*Math.PI*70,t=sum(parts,p=>p[1]);let off=0,body='';
+  if(!t)body='<circle r="70" cx="100" cy="100" fill="none" stroke="#2a3a57" stroke-width="30"/>';
+  for(const [n,v,c] of parts){if(!v)continue;body+=`<circle r="70" cx="100" cy="100" fill="none" stroke="${c}" stroke-width="30" stroke-dasharray="${C*v/t} ${C}" stroke-dashoffset="${-C*off/t}" transform="rotate(-90 100 100)"/>`;off+=v}
+  return `<svg viewBox="0 0 200 200" width="150" role="img" aria-label="${esc(parts.map(p=>p[0]+': '+p[1]).join(', '))}">${body}<text x="100" y="108" text-anchor="middle" style="font-size:26px;font-weight:700;fill:#e6edf7">${esc(centro)}</text></svg>`;
+}
+function ringCard(titulo,parts,centro,nota){
+  const c=mk('div','card hc'),h=mk('h2',null,titulo),b=mk('div','ringb'),s=mk('div');s.innerHTML=ringSvg(parts,centro);
+  const l=mk('div','ringl');
+  for(const [n,v,col] of parts){const d=mk('div');const bb=mk('b',null,fmt(v));bb.style.color=col;d.append(bb,mk('span',null,n));l.append(d)}
+  b.append(s,l);c.append(h,b);if(nota)c.append(mk('p','mute small',nota));return c;
+}
+function renderHome(){
+  const st=dStats(),tot=sum(st,o=>o.mem),nI=sum(st,o=>o.ig),nG=sum(st,o=>o.gr),lan=sum(st,o=>o.lan),n=data.length,dv=sum(st,o=>o.div);
+  const comLoc=data.filter(r=>r.lat!=null&&r.lng!=null).length;
+  const K=$('hk');K.textContent='';
+  for(const [t,v,s,cl] of [['Membros no ACMS',fmt(tot),'em '+fmt(st.length)+' distritos',''],['Igrejas organizadas',fmt(nI),'',''],['Grupos',fmt(nG),'não organizados','o'],['Revisão do livro',n?Math.round(lan*100/n)+'%':'—',fmt(lan)+' de '+fmt(n)+' lançadas','g'],['Divergências',fmt(dv),'entre livro e ACMS','p']]){
+    const k=mk('div','kpi '+cl);k.append(mk('span',null,t),mk('b',null,v),mk('small',null,s));K.append(k)}
+  const G=$('hcards');G.textContent='';
+  G.append(ringCard('Igrejas e Grupos',[['Igrejas',nI,'#5aa9e6'],['Grupos',nG,'#d99a1e']],fmt(nI+nG)));
+  const certas=data.filter(r=>r.livro!==null&&r.livro===r.acms).length,porRever=data.filter(r=>r.livro===null).length;
+  G.append(ringCard('Revisão do livro',[['Certas',certas,'#5cb85c'],['Com divergência',dv,'#ff7b7b'],['Por rever',porRever,'#94a3b8']],n?Math.round(lan*100/n)+'%':'—'));
+  const cg=mk('div','card hc'),ch=mk('div');cg.append(mk('h2',null,'Crescimento de membros'),ch);
+  const lst=periodos('');lineChart(lst,ch);if(lst.length<2)cg.append(mk('p','mute small','A evolução aparece a partir do segundo período guardado.'));G.append(cg);
+  const T=$('htop');T.textContent='';
+  const top=st.slice(0,8),max=top.length?top[0].mem||1:1;
+  for(const o of top){const r=mk('div','bar'),w=mk('div'),i=mk('i');i.style.width=Math.max(2,o.mem*100/max)+'%';w.append(i);r.append(mk('span',null,o.d),w,mk('span',null,fmt(o.mem)));r.style.cursor='pointer';r.onclick=()=>selectD(o.d);T.append(r)}
+  const A=$('hatt');A.textContent='';
+  const sem=st.filter(o=>o.lan===0).length;
+  const it=(t,v,f)=>{const r=mk('div','att'),b=mk('b',null,v);r.append(b,mk('span',null,t));if(f){const x=mk('button','edit',f[0]);x.type='button';x.onclick=f[1];r.append(x)}A.append(r)};
+  it('divergências entre livro e ACMS',fmt(dv),['Abrir revisão',()=>show('rev')]);
+  it('igrejas e grupos por rever',fmt(porRever),['Abrir revisão',()=>show('rev')]);
+  it('distritos com a revisão por começar',fmt(sem),null);
+  it('igrejas e grupos com coordenadas',fmt(comLoc)+' / '+fmt(n),['Coordenadas',()=>show('coord')]);
+  if(isAdmin){const p=equipa.filter(x=>x.estado==='pendente').length;it('pedidos de acesso por aprovar',fmt(p),['Equipa',()=>show('eq')])}
+}
 function renderMap(){
   const st=dStats();
   $('mTot').textContent=fmt(sum(st,o=>o.mem))+' membros';
   if(selD&&!st.some(o=>o.d===selD))selD=null;
-  paintList();paintPanel(selD);paintIgr();
+  renderHome();paintList();paintPanel(selD);paintIgr();
 }
 function selectD(d){selD=selD===d?null:d;pgI=1;paintPanel(selD);paintList();paintIgr()}
 function paintPanel(d){
   const P=$('mpanel');P.textContent='';
   const st=dStats(),o=d&&st.find(x=>x.d===d);
   const g=mk('div','mst');
-  if(!o){
+  P.hidden=!o;
+  if(!o)return;
+  if(0){
     P.append(mk('h3',null,'Toda a Missão'),mk('p','mute','Escolha um distrito na lista para ver só as suas igrejas.'));
     for(const [n,v] of [['Membros no ACMS',sum(st,x=>x.mem)],['Distritos',st.length],['Igrejas',sum(st,x=>x.ig)],['Grupos',sum(st,x=>x.gr)],['Revisão lançada',Math.round(sum(st,x=>x.lan)*100/Math.max(1,sum(st,x=>x.tot)))+'%']]){const c=mk('div');c.append(mk('b',null,typeof v==='number'?fmt(v):v),mk('span',null,n));g.append(c)}
     P.append(g);return;
@@ -946,7 +985,7 @@ async function loadEquipa(){
   if(!isAdmin)return;
   const r=await db.rpc('equipa');
   if(r.error){say('Não foi possível carregar a equipa. Verifique se correu o ficheiro equipa.sql.');return}
-  equipa=r.data;renderEquipa();
+  equipa=r.data;renderEquipa();if($('v-map').classList.contains('on'))renderHome();
 }
 function renderEquipa(){
   const L=$('eqlist');L.textContent='';

@@ -63,7 +63,7 @@ svg text{font:11px system-ui,sans-serif;fill:var(--mute)}
 .donut{display:grid;place-items:center}
 .bars{display:grid;gap:8px}
 .bar{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:.85rem}
-.bar div:nth-child(2){background:#e3eaf5;border-radius:6px;height:12px}
+.bar div:nth-child(2){background:#2a3a57;border-radius:6px;height:12px}
 .bar i{display:block;height:100%;border-radius:6px;background:var(--blue2)}
 .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
@@ -284,6 +284,12 @@ main{padding:20px 30px 40px}
 .pager{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:12px}.pager .btn{padding:8px 14px}.pager .btn:disabled{opacity:.4}
 .mpanel{position:static}.mpanel .mst{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 @media(max-width:860px){.hrow{grid-template-columns:minmax(0,1fr) 60px 70px}.hrow>:nth-child(n+4){display:none}.mrow2>:nth-child(5){display:none}}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:20px}
+.hc h2{margin-bottom:10px}.ringb{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.ringl{display:grid;gap:8px}.ringl b{font-size:1.5rem;display:block;line-height:1}.ringl span{font-size:.82rem;color:var(--mute)}
+.hc svg{max-width:100%}
+.att{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.att b{font-size:1.3rem;color:var(--ciano)}.att span{color:var(--mute);font-size:.9rem}
+#v-map .grid2{margin-top:0}#hk{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:1100px){#hk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mpanel{margin-bottom:16px}.mpanel[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -328,6 +334,10 @@ main{padding:20px 30px 40px}
 <section id="v-map" class="view on">
 <div class="head"><div><h1>Página Inicial</h1><p>Distritos e igrejas da Missão Leste de Angola</p></div>
 <div class="badge"><span>MISSÃO LESTE DE ANGOLA</span><b id="mTot"></b></div></div>
+<div class="kpis" id="hk"></div>
+<div class="hgrid" id="hcards"></div>
+<div class="grid2"><div class="card"><h2>Maiores distritos (membros)</h2><div class="bars" id="htop"></div></div>
+<div class="card"><h2>Pontos de atenção</h2><div id="hatt"></div></div></div>
 <aside class="card mpanel" id="mpanel" aria-live="polite"></aside>
 <div class="card" style="margin-top:16px"><h2>Distritos <span class="mute" id="mdc"></span></h2>
 <p class="mute small">Ponto de cor: cinzento = revisão por começar · dourado = a meio · azul = concluída e certa · vermelho = concluída com divergências. Clique num distrito para ver só as suas igrejas.</p>
