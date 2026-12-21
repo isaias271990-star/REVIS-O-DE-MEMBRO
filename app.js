@@ -358,9 +358,57 @@ function ringCard(titulo,parts,centro,nota){
   for(const [n,v,col] of parts){const d=mk('div');const bb=mk('b',null,fmt(v));bb.style.color=col;d.append(bb,mk('span',null,n));l.append(d)}
   b.append(s,l);c.append(h,b);if(nota)c.append(mk('p','mute small',nota));return c;
 }
+
+function contar(el,para,f){
+  f=f||fmt;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||!para){el.textContent=f(para);return}
+  const t0=performance.now(),D=1100;
+  const p=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);el.textContent=f(Math.round(para*e));if(k<1)requestAnimationFrame(p)};
+  requestAnimationFrame(p);
+}
+function renderHero(st){
+  const H=$('hero');H.textContent='';
+  const n=data.length,lan=sum(st,o=>o.lan),pct=n?lan*100/n:0,tot=sum(st,o=>o.mem);
+  const L=mk('div','hl');
+  const R=2*Math.PI*84,arco=R*.75;
+  const g=mk('div','gauge');
+  g.innerHTML=`<svg viewBox="0 0 200 200" role="img" aria-label="Revisão lançada: ${Math.round(pct)}%"><defs><linearGradient id="gg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6cc4e0"/><stop offset=".55" stop-color="#5cd6a0"/><stop offset="1" stop-color="#f3c14b"/></linearGradient></defs><circle cx="100" cy="100" r="84" fill="none" stroke="#243553" stroke-width="16" stroke-linecap="round" stroke-dasharray="${arco} ${R}" transform="rotate(135 100 100)"/><circle class="gv" cx="100" cy="100" r="84" fill="none" stroke="url(#gg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 ${R}" transform="rotate(135 100 100)"/></svg>`;
+  const c=mk('div','gc'),num=mk('b',null,'0%');c.append(num,mk('span',null,'da revisão lançada'));g.append(c);
+  L.append(g);
+  const T=mk('div','ht');
+  T.append(mk('span','eyebrow','REVISÃO REDENTIVA DE MEMBROS'));
+  const big=mk('div','hbig'),bn=mk('b',null,'0');big.append(bn,mk('span',null,' membros na Missão Leste de Angola'));T.append(big);
+  const falta=n-lan;
+  T.append(mk('p','hmsg',!n?'Ainda não há igrejas registadas.':falta===0?'Revisão concluída em todas as igrejas e grupos. Glória a Deus!':lan===0?'A caminhada começa agora: '+fmt(n)+' igrejas e grupos esperam pela revisão do livro.':'Já foram lançadas '+fmt(lan)+' de '+fmt(n)+' igrejas e grupos. Faltam '+fmt(falta)+' para concluir.'));
+  if(falta>0){const b=mk('button','btn','Continuar a revisão');b.type='button';b.onclick=()=>show('rev');T.append(b)}
+  L.append(T);H.append(L);
+  const P=mk('div','pod');
+  const rank=st.filter(o=>o.lan>0).sort((x,y)=>y.pct-x.pct||y.mem-x.mem).slice(0,3);
+  P.append(mk('span','eyebrow','PÓDIO DA REVISÃO'));
+  if(st.length<2||!rank.length){P.append(mk('p','mute small',st.length<2?'O pódio aparece para quem acompanha mais de um distrito.':'Ainda nenhum distrito começou a revisão. O primeiro a lançar sobe ao pódio.'))}
+  else{
+    const row=mk('div','podrow'),ordem=[1,0,2].filter(i=>rank[i]);
+    const cor=['#f3c14b','#cbd5e1','#d98c5f'];
+    for(const i of ordem){
+      const o=rank[i],c=mk('div','pc p'+(i+1));
+      const m=mk('div','medal',String(i+1));m.style.background=cor[i];
+      const b=mk('div','pbar');b.style.setProperty('--h',(i===0?100:i===1?78:62)+'px');
+      b.append(mk('b',null,Math.round(o.pct)+'%'));
+      c.append(m,mk('div','pn',o.d),b);row.append(c);
+    }
+    P.append(row);
+  }
+  H.append(P);
+  requestAnimationFrame(()=>{
+    const gv=g.querySelector('.gv');gv.style.transition=matchMedia('(prefers-reduced-motion:reduce)').matches?'none':'stroke-dasharray 1.2s cubic-bezier(.2,.7,.2,1)';
+    gv.setAttribute('stroke-dasharray',(arco*Math.min(100,pct)/100)+' '+R);
+  });
+  contar(num,Math.round(pct),v=>v+'%');contar(bn,tot);
+}
 function renderHome(){
   const st=dStats(),tot=sum(st,o=>o.mem),nI=sum(st,o=>o.ig),nG=sum(st,o=>o.gr),lan=sum(st,o=>o.lan),n=data.length,dv=sum(st,o=>o.div);
   const comLoc=data.filter(r=>r.lat!=null&&r.lng!=null).length;
+  renderHero(st);
   const K=$('hk');K.textContent='';
   for(const [t,v,s,cl] of [['Membros no ACMS',fmt(tot),'em '+fmt(st.length)+' distritos',''],['Igrejas organizadas',fmt(nI),'',''],['Grupos',fmt(nG),'não organizados','o'],['Revisão do livro',n?Math.round(lan*100/n)+'%':'—',fmt(lan)+' de '+fmt(n)+' lançadas','g'],['Divergências',fmt(dv),'entre livro e ACMS','p']]){
     const k=mk('div','kpi '+cl);k.append(mk('span',null,t),mk('b',null,v),mk('small',null,s));K.append(k)}
