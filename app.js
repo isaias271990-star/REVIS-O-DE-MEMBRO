@@ -245,15 +245,39 @@ function renderMem(){
     if(det)n.append(mk('small',null,det));
     if(inc){const f=[['data_batismo','baptismo'],['genero','género'],['estado_civil','estado civil'],['pai','pai'],['mae','mãe'],['local_nascimento','nascimento']].filter(([c])=>!m[c]).map(x=>x[1]);n.append(mk('small',null,'Falta: '+f.join(', ')))}
     const b=mk('button','edit','Editar');b.type='button';b.onclick=()=>openMem(m);
-    row.append(mk('div','num',String(i+1)),n,mk('div',m.estado==='Activo'?'':'bad',m.estado),b);L.append(row);
+    const f=mk('button','edit','Ficha');f.type='button';f.title='Imprimir a ficha deste membro';f.onclick=()=>imprimirFicha(m);
+    const ac=mk('div','acts2');ac.append(b,f);
+    row.append(mk('div','num',String(i+1)),n,mk('div',m.estado==='Activo'?'':'bad',m.estado),ac);L.append(row);
   });
+}
+
+/* ---------- Ficha de membro (A4) ---------- */
+function imprimirFicha(m){
+  const ig=curIgreja();if(!ig||!m)return;
+  const F=$('ficha');F.textContent='';
+  const dt=v=>v?new Date(v+'T12:00').toLocaleDateString('pt-PT'):'';
+  const hd=mk('div','fh'),img=document.createElement('img');img.src='logo.png';img.alt='';img.className='logo';
+  const tx=mk('div');tx.append(mk('b',null,'Igreja Adventista do Sétimo Dia'),mk('div',null,'Missão Leste de Angola'),mk('h1',null,'Ficha de Membro'));
+  hd.append(img,tx);F.append(hd);
+  const T=mk('table','ft');
+  const L=[['Nome completo',m.nome],['Igreja / Grupo',ig.nome],['Distrito',ig.distrito],['Estado na igreja',m.estado],['Género',m.genero],['Estado civil',m.estado_civil],['Local de nascimento',m.local_nascimento],['Nome do pai',m.pai],['Nome da mãe',m.mae],['Data de baptismo',dt(m.data_batismo)],['Pastor oficiante',m.pastor_oficiante],['Voto',m.voto],['Telefone',m.telefone],['E-mail',m.email],['Endereço',m.endereco]];
+  for(const [k,v] of L){const tr=mk('tr');tr.append(mk('th',null,k),mk('td',null,v||''));T.append(tr)}
+  F.append(T);
+  const as=mk('div','fa');
+  for(const t of ['Pastor do distrito','Secretário da igreja','Membro'])as.append(mk('div',null,t));
+  F.append(as,mk('p','fd','Emitido em '+new Date().toLocaleDateString('pt-PT')+' · Documento com dados pessoais: guardar com cuidado.'));
+  document.body.classList.add('print-ficha');
+  const fim=()=>{document.body.classList.remove('print-ficha');F.textContent='';window.removeEventListener('afterprint',fim)};
+  window.addEventListener('afterprint',fim);
+  let feito=false;const go=()=>{if(feito)return;feito=true;window.print()};
+  if(img.complete&&img.naturalWidth)go();else{img.onload=go;img.onerror=go}
 }
 const limpa=s=>s.replace(/\s+/g,' ').trim();
 function openMem(m){
   memEdit=m||null;$('mmsg').textContent='';$('mtit').textContent=m?'Editar membro':'Novo membro';
   $('mnome').value=m?m.nome:'';$('mest').value=m?m.estado:'Activo';
   for(const [k,id] of Object.entries(MCAMPOS))$(id).value=m&&m[k]?m[k]:'';
-  $('mbat').max=new Date().toISOString().slice(0,10);$('mdel').hidden=!m;$('dm').showModal();$('mnome').focus();
+  $('mbat').max=new Date().toISOString().slice(0,10);$('mdel').hidden=!m;$('mfic').hidden=!m;$('dm').showModal();$('mnome').focus();
 }
 async function saveMem(e){
   e.preventDefault();const r=curIgreja(),nome=limpa($('mnome').value),estado=$('mest').value;
@@ -459,7 +483,7 @@ function paintPanel(d){
   P.append(a);
 }
 function paintList(){
-  const L=$('mlist');L.textContent='';
+  const L=$('dlist');L.textContent='';
   const st=dStats(),max=Math.max(1,...st.map(o=>o.mem));
   const n=Math.max(1,Math.ceil(st.length/PD));if(pgD>n)pgD=n;
   for(const o of st.slice((pgD-1)*PD,pgD*PD)){
@@ -1141,6 +1165,7 @@ if(SUPABASE_URL.startsWith('https://')){
   $('eform').onsubmit=guardarEq;$('ecan').onclick=()=>$('deq').close();$('pverif').onclick=()=>enter(meEmail);
   ESTADOS.forEach(s=>{$('mest').add(new Option(s,s));$('pest').add(new Option(s,s))});
   $('md').oninput=renderMemSel;$('mi').oninput=loadMem;$('mq').addEventListener('input',renderMem);
+  $('mfic').onclick=()=>{if(memEdit)imprimirFicha(memEdit)};
   $('madd').onclick=()=>openMem(null);$('mpaste').onclick=openPaste;$('mxls').onclick=memExcel;$('mprint').onclick=()=>window.print();
   $('mform').onsubmit=saveMem;$('mcan').onclick=()=>$('dm').close();$('mdel').onclick=delMem;
   $('pform').onsubmit=savePaste;$('pcan').onclick=()=>$('dp').close();

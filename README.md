@@ -35,6 +35,10 @@ A página inicial é um mapa da Missão: uma bolha por distrito (tamanho = membr
 ## Actualizar o ACMS todos os meses (executar `acms.sql` uma vez)
 Em «🔄 Actualizar ACMS» (só administrador): carregar o relatório «Total de Membros por Igreja» do ACMS (PDF, tal como vem do ACMS, ou Excel com Distrito, Igreja, Tipo, Membros). O site mostra o que muda (números alterados, igrejas novas, as que já não aparecem), confere com o total do ficheiro e só grava depois de confirmar. O mês anterior fica guardado no histórico, que desenha o gráfico de crescimento.
 
+## Ficha de membro
+
+Na Lista de membros, o botão **Ficha** (ou «Imprimir ficha» na janela de edição) abre uma página A4 com logótipo, dados do membro e linhas de assinatura. Escolha «Guardar como PDF» na impressão.
+
 ## Coordenadas das igrejas
 
 Correr `coordenadas.sql` uma vez no SQL Editor do Supabase. Depois, no menu **Igreja → Coordenadas**, escreva «latitude, longitude» para cada igreja ou grupo (ou use «Localizar» e confirme).
