@@ -23,6 +23,7 @@ function show(v){
   pinD=null;document.body.classList.remove('pin-mode');
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));
   document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const ab=document.querySelector('[data-v="'+v+'"].on');if(ab){const g=ab.closest('.grp');if(g)g.classList.remove('shut')}
   say('');window.scrollTo(0,0);
   if(v==='map')renderMap();
   if(v==='dash')renderDash();
@@ -31,6 +32,7 @@ function show(v){
   if(v==='qual')renderQualSel();
   if(v==='rel')renderRelSel();
   if(v==='aud')loadAud(true);
+  if(v==='coord')renderCoord();
 }
 
 function distHead(d,edit){
@@ -61,23 +63,23 @@ function lineChart(list){
   const y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
   let s='';
   for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,yy=y(v);
-    s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#e2e8f0"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${esc(fmt(Math.round(v)))}</text>`}
+    s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#2a3a57"/><text x="${L-8}" y="${yy+4}" text-anchor="end">${esc(fmt(Math.round(v)))}</text>`}
   const line=(vals,col)=>{
     const pts=vals.map((v,i)=>v===null?null:[x(i),y(v)]).filter(Boolean);
     let o=pts.length>1?`<polyline fill="none" stroke="${col}" stroke-width="3" points="${pts.map(p=>p.join(',')).join(' ')}"/>`:'';
     return o+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${col}"/>`).join('');
   };
-  s+=line(list.map(t=>t.acms),'#1e3a8a')+line(full,'#d99a1e');
+  s+=line(list.map(t=>t.acms),'#5aa9e6')+line(full,'#d99a1e');
   list.forEach((t,i)=>{s+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle">${esc(mes(t.p))}</text>`});
   box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Crescimento de membros por período">${s}</svg>`;
 }
 function donut(a,b){
   const C=2*Math.PI*70,t=a+b;
   const seg=(v,off,col)=>`<circle r="70" cx="100" cy="100" fill="none" stroke="${col}" stroke-width="34" stroke-dasharray="${C*v/t} ${C}" stroke-dashoffset="${-C*off/t}" transform="rotate(-90 100 100)"/>`;
-  const body=t?seg(a,0,'#1e3a8a')+seg(b,a,'#d99a1e'):'<circle r="70" cx="100" cy="100" fill="none" stroke="#e2e8f0" stroke-width="34"/>';
-  $('donut').innerHTML=`<svg viewBox="0 0 200 200" width="230" role="img" aria-label="Membros por tipo">${body}<text x="100" y="106" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#1e293b">${esc(fmt(t))}</text></svg>`;
+  const body=t?seg(a,0,'#5aa9e6')+seg(b,a,'#d99a1e'):'<circle r="70" cx="100" cy="100" fill="none" stroke="#2a3a57" stroke-width="34"/>';
+  $('donut').innerHTML=`<svg viewBox="0 0 200 200" width="230" role="img" aria-label="Membros por tipo">${body}<text x="100" y="106" text-anchor="middle" style="font-size:20px;font-weight:700;fill:#e6edf7">${esc(fmt(t))}</text></svg>`;
   const lg=$('dleg');lg.textContent='';
-  for(const [n,v,c] of [['Igrejas organizadas',a,'#1e3a8a'],['Grupos',b,'#d99a1e']]){
+  for(const [n,v,c] of [['Igrejas organizadas',a,'#5aa9e6'],['Grupos',b,'#d99a1e']]){
     const s=mk('span');const i=mk('i');i.style.background=c;s.append(i,n+': '+fmt(v)+(t?' ('+Math.round(v*100/t)+'%)':''));lg.append(s);
   }
 }
@@ -324,7 +326,7 @@ function excel(){
 
 /* ---------- Mapa vivo ---------- */
 let map=null,mapLayer=null,layer='mem',selD=null,pinD=null,geoStop=false,LP=null;
-const COR={azul:'#1e3a8a',ouro:'#d99a1e',terra:'#c2562f',cinza:'#94a3b8',ceu:'#0284c7'};
+const COR={azul:'#5aa9e6',ouro:'#d99a1e',terra:'#c2562f',cinza:'#94a3b8',ceu:'#0284c7'};
 function loadLeaflet(){
   if(window.L)return Promise.resolve(true);
   if(LP)return LP;
@@ -998,6 +1000,7 @@ async function enter(email){
   document.querySelectorAll('[data-v],#xls,#pdf').forEach(b=>b.hidden=!info.aprovado);
   $('navEq').hidden=!(isAdmin&&info.aprovado);$('bk').hidden=!(isAdmin&&info.aprovado);$('admBloc').hidden=!(isAdmin&&info.aprovado);$('navAud').hidden=!(isAdmin&&info.aprovado);$('navAcms').hidden=!(isAdmin&&info.aprovado);
   if(!info.aprovado){$('pmail').textContent=email;$('meRole').textContent='AGUARDA APROVAÇÃO';say('');show('pend');return}
+  document.querySelectorAll('.grp:not(.gnames)').forEach(g=>g.classList.add('shut'));
   say('A carregar…');if(await refresh()&&data.length)say('');show('map');
   if(isAdmin){loadEquipa();bkNota()}
 }
@@ -1094,6 +1097,8 @@ if(SUPABASE_URL.startsWith('https://')){
     $('pass').value='';enter(email);
   };
   document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>show(b.dataset.v));
+  document.querySelectorAll('.gh').forEach(b=>b.onclick=()=>{const g=b.parentNode;g.classList.toggle('shut');b.setAttribute('aria-expanded',!g.classList.contains('shut'))});
+  $('cd').onchange=$('csem').onchange=renderCoord;$('cq').oninput=renderCoord;
   $('out').onclick=async()=>{await db.auth.signOut();leave()};
   document.querySelectorAll('#mlay .chip').forEach(b=>b.onclick=()=>{layer=b.dataset.l;document.querySelectorAll('#mlay .chip').forEach(c=>c.classList.toggle('on',c===b));drawMap(false);paintList()});
   $('mloc').onclick=localizarTodos;
@@ -1122,4 +1127,53 @@ if(SUPABASE_URL.startsWith('https://')){
 }else{
   $('login').querySelectorAll('input,button').forEach(e=>e.disabled=true);
   $('msg').textContent='Falta configurar a base de dados (ficheiro config.js).';
+}
+
+/* ---------- Coordenadas das igrejas ---------- */
+const LATLNG=/(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,2}(?:\.\d+)?)/;
+function lerCoord(t){
+  const m=LATLNG.exec(String(t).trim().replace(/\u2212/g,'-'));if(!m)return null;
+  const lat=+m[1],lng=+m[2];
+  if(!(lat>=-19&&lat<=-4&&lng>=11&&lng<=25))return{erro:'Estas coordenadas ficam fora de Angola. Em Angola a latitude é negativa (ex.: -11.78) e a longitude é positiva (ex.: 19.91).'};
+  return{lat:Math.round(lat*1e5)/1e5,lng:Math.round(lng*1e5)/1e5};
+}
+function renderCoord(){
+  const sel=$('cd');
+  if(!sel.options.length||sel.dataset.n!==String(distritos().length)){const v=sel.value;sel.length=0;sel.add(new Option('Todos os distritos',''));for(const d of distritos())sel.add(new Option(d,d));sel.value=v;sel.dataset.n=distritos().length}
+  const q=$('cq').value.trim().toLowerCase(),d=sel.value,so=$('csem').checked;
+  const tem=r=>r.lat!=null&&r.lng!=null;
+  $('ctot').textContent=fmt(data.filter(tem).length)+' / '+fmt(data.length);
+  const L=data.filter(r=>(!d||r.distrito===d)&&(!q||r.nome.toLowerCase().includes(q))&&(!so||!tem(r)));
+  $('ccount').textContent=fmt(L.length)+' igrejas e grupos'+(L.length>150?' (a mostrar as primeiras 150; use o filtro)':'');
+  const box=$('clist');box.textContent='';
+  for(const r of L.slice(0,150)){
+    const row=mk('div','crow'),n=mk('div');n.append(r.nome);n.append(mk('small',null,r.distrito+(r.organizada?' · Igreja':' · Grupo')));
+    const inp=document.createElement('input');inp.placeholder='-11.78350, 19.91720';inp.setAttribute('aria-label','Coordenadas de '+r.nome);if(tem(r))inp.value=r.lat+', '+r.lng;
+    const loc=mk('button','edit','Localizar');loc.type='button';
+    const sv=mk('button','edit','Guardar');sv.type='button';
+    const st=mk('small');st.style.gridColumn='1/-1';
+    const set=(t,c)=>{st.textContent=t;st.className=c||''};
+    sv.onclick=()=>guardarCoord(r,inp.value,set);
+    loc.onclick=async()=>{
+      loc.disabled=true;set('A procurar…');
+      try{
+        const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ao&q='+encodeURIComponent(r.nome+', '+r.distrito+', Angola'),{headers:{'Accept-Language':'pt'}})).json();
+        if(j[0]){inp.value=(Math.round(+j[0].lat*1e5)/1e5)+', '+(Math.round(+j[0].lon*1e5)/1e5);set('Encontrei um local possível: confirme no mapa e carregue em Guardar.')}
+        else set('Não encontrei este nome. Escreva as coordenadas à mão.');
+      }catch(e){set('Sem ligação ao serviço de mapas. Escreva as coordenadas à mão.')}
+      loc.disabled=false;
+    };
+    row.append(n,inp,loc,sv);
+    if(tem(r)){const a=mk('a','edit','Ver no mapa');a.href='https://www.openstreetmap.org/?mlat='+r.lat+'&mlon='+r.lng+'#map=16/'+r.lat+'/'+r.lng;a.target='_blank';a.rel='noopener';a.style.textDecoration='none';st.append(a)}
+    row.append(st);box.append(row);
+  }
+}
+async function guardarCoord(r,txt,set){
+  const c=lerCoord(txt);
+  if(!c){set('Escreva dois números: latitude e longitude.','bad');return}
+  if(c.erro){set(c.erro,'bad');return}
+  const res=await db.from('igrejas').update({lat:c.lat,lng:c.lng}).eq('id',r.id).select('id');
+  if(res.error){set(/lat|lng|column/i.test(res.error.message)?'Falta correr o ficheiro coordenadas.sql no Supabase.':'Não foi possível guardar: '+res.error.message,'bad');return}
+  if(!res.data||!res.data.length){set('Sem permissão para alterar esta igreja.','bad');return}
+  r.lat=c.lat;r.lng=c.lng;set('✔ Guardado.','ok');$('ctot').textContent=fmt(data.filter(x=>x.lat!=null&&x.lng!=null).length)+' / '+fmt(data.length);
 }
