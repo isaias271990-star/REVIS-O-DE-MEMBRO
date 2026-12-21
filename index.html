@@ -279,6 +279,11 @@ main{padding:20px 30px 40px}
 .side nav button.on{box-shadow:inset 0 -3px 0 var(--ciano)}
 .side nav button{width:auto}
 }
+.hrow{display:grid;grid-template-columns:minmax(0,1.8fr) 70px 80px 80px 90px;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);font-size:.92rem}.hrow small{display:block;color:var(--mute);font-size:.78rem}.hrow.h{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:700}.hrow .num{text-align:right;font-variant-numeric:tabular-nums}
+.pill.x{background:#3b1f2a;color:#ff9b9b}
+.pager{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:12px}.pager .btn{padding:8px 14px}.pager .btn:disabled{opacity:.4}
+.mpanel{position:static}.mpanel .mst{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+@media(max-width:860px){.hrow{grid-template-columns:minmax(0,1fr) 60px 70px}.hrow>:nth-child(n+4){display:none}.mrow2>:nth-child(5){display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -321,19 +326,16 @@ main{padding:20px 30px 40px}
 <p id="amsg" class="msg" role="status"></p>
 
 <section id="v-map" class="view on">
-<div class="head"><div><h1>Mapa vivo da Missão</h1><p>Cada bolha é um distrito · tamanho = membros · cor = estado da revisão</p></div>
+<div class="head"><div><h1>Página Inicial</h1><p>Distritos e igrejas da Missão Leste de Angola</p></div>
 <div class="badge"><span>MISSÃO LESTE DE ANGOLA</span><b id="mTot"></b></div></div>
-<div class="tools noprint mtools"><div class="chips" id="mlay" role="group" aria-label="Camada do mapa">
-<button type="button" class="chip on" data-l="mem">Membros</button>
-<button type="button" class="chip" data-l="rev">Revisão do livro</button>
-<button type="button" class="chip" data-l="cre">Crescimento</button></div>
-<button type="button" class="btn sec" id="mloc" hidden>Localizar distritos</button></div>
-<p id="mapmsg" class="mute"></p>
-<div class="mapwrap">
-<div class="mapbox"><div id="map" role="application" aria-label="Mapa dos distritos"></div><div class="mleg" id="mleg"></div></div>
 <aside class="card mpanel" id="mpanel" aria-live="polite"></aside>
-</div>
-<div class="card" style="margin-top:20px"><h2>Distritos</h2><div id="mlist"></div></div>
+<div class="card" style="margin-top:16px"><h2>Distritos <span class="mute" id="mdc"></span></h2>
+<p class="mute small">Ponto de cor: cinzento = revisão por começar · dourado = a meio · azul = concluída e certa · vermelho = concluída com divergências. Clique num distrito para ver só as suas igrejas.</p>
+<div id="mlist"></div><div class="pager noprint" id="mpg"></div></div>
+<div class="card" style="margin-top:16px"><h2><span id="hti">Igrejas e grupos</span> <span class="mute" id="hic"></span></h2>
+<div class="tools noprint"><input id="hq" type="search" placeholder="Procurar igreja ou grupo" aria-label="Procurar igreja ou grupo"></div>
+<div class="hrow h"><div>Nome</div><span>Tipo</span><span class="num">ACMS</span><span class="num">Livro</span><span>Revisão</span></div>
+<div id="hlist"></div><div class="pager noprint" id="hpg"></div></div>
 </section>
 
 <section id="v-dash" class="view">

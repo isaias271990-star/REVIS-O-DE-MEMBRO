@@ -22,7 +22,7 @@ Nota: no plano gratuito, o Supabase suspende projectos sem uso durante cerca de 
 ## Cópia de segurança
 O administrador tem o botão **💾 Cópia de segurança** no menu. Descarrega um Excel com igrejas, todos os nomes dos membros, histórico, pastores e equipa. Faça-o todos os meses e guarde o ficheiro num sítio privado (contém dados pessoais). O painel avisa quando passam 30 dias sem cópia. Nunca ponha este ficheiro no GitHub.
 
-## Mapa vivo
+## Página inicial (antes: Mapa vivo, sem mapa)
 A página inicial é um mapa da Missão: uma bolha por distrito (tamanho = membros; cor = estado da revisão, ou crescimento). Para funcionar, correr `mapa.sql` uma vez no Supabase. Depois, em «Localizar distritos», o mapa procura sozinho cada distrito (serviço OpenStreetMap) e guarda a posição; qualquer pino pode ser corrigido com «Mover pino».
 
 ## Novidades (executar `novidades.sql` uma vez no Supabase)

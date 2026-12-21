@@ -324,19 +324,10 @@ function excel(){
 
 
 
-/* ---------- Mapa vivo ---------- */
-let map=null,mapLayer=null,layer='mem',selD=null,pinD=null,geoStop=false,LP=null;
-const COR={azul:'#5aa9e6',ouro:'#d99a1e',terra:'#c2562f',cinza:'#94a3b8',ceu:'#0284c7'};
-function loadLeaflet(){
-  if(window.L)return Promise.resolve(true);
-  if(LP)return LP;
-  LP=new Promise(res=>{
-    const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';document.head.append(c);
-    const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
-    s.onload=()=>res(true);s.onerror=()=>{LP=null;res(false)};document.head.append(s);
-  });
-  return LP;
-}
+/* ---------- Página inicial: distritos e igrejas ---------- */
+let selD=null,pinD=null,pgD=1,pgI=1;
+const PD=10,PI=15;
+const COR={azul:'#5aa9e6',ouro:'#d99a1e',terra:'#c2562f',cinza:'#94a3b8'};
 function dStats(){
   const m={};
   for(const r of data){
@@ -347,122 +338,68 @@ function dStats(){
   for(const o of Object.values(m)){const l=periodos(o.d);o.v=l.length>1?l[l.length-1].v:null;o.pct=o.tot?o.lan*100/o.tot:0}
   return Object.values(m).sort((a,b)=>b.mem-a.mem);
 }
-function corDe(o){
-  if(layer==='rev')return o.lan===0?COR.cinza:o.lan<o.tot?COR.ouro:(o.div?COR.terra:COR.azul);
-  if(layer==='cre')return o.v===null?COR.cinza:o.v>0?COR.azul:o.v<0?COR.terra:COR.ouro;
-  return COR.azul;
+const corDe=o=>o.lan===0?COR.cinza:o.lan<o.tot?COR.ouro:(o.div?COR.terra:COR.azul);
+function pager(box,total,page,size,go){
+  box.textContent='';const n=Math.max(1,Math.ceil(total/size));
+  if(n<2)return;
+  const b=(t,p,dis)=>{const x=mk('button','btn sec',t);x.type='button';x.disabled=dis;x.onclick=()=>go(p);return x};
+  box.append(b('« Anterior',page-1,page<=1),mk('span','mute','Página '+page+' de '+n),b('Seguinte »',page+1,page>=n));
 }
-function legenda(){
-  const L={mem:[[COR.azul,'Bolha maior = mais membros']],
-    rev:[[COR.cinza,'Revisão por começar'],[COR.ouro,'A meio'],[COR.azul,'Concluída e certa'],[COR.terra,'Concluída com divergências']],
-    cre:[[COR.azul,'Cresceu'],[COR.terra,'Diminuiu'],[COR.ouro,'Igual'],[COR.cinza,'Sem período anterior']]}[layer];
-  const b=$('mleg');b.textContent='';
-  for(const [c,t] of L){const r=mk('div');const i=mk('i');i.style.background=c;r.append(i,t);b.append(r)}
-}
-async function renderMap(){
+function renderMap(){
   const st=dStats();
   $('mTot').textContent=fmt(sum(st,o=>o.mem))+' membros';
-  $('mloc').hidden=!st.some(o=>!locs[o.d]);
-  paintList();paintPanel(selD);
-  const ok=await loadLeaflet();
-  if(!ok){$('mapmsg').textContent='Não foi possível carregar o mapa (precisa de internet). A lista abaixo continua a funcionar.';document.querySelector('.mapbox').hidden=true;return}
-  document.querySelector('.mapbox').hidden=false;$('mapmsg').textContent=st.some(o=>locs[o.d])?'':'Os distritos ainda não têm localização. Carregue em «Localizar distritos» para o mapa os procurar sozinho.';
-  if(!map){
-    map=L.map('map',{scrollWheelZoom:true}).setView([-12,20],6);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'© OpenStreetMap'}).addTo(map);
-    mapLayer=L.layerGroup().addTo(map);
-    map.on('click',e=>{if(pinD)guardarPino(pinD,e.latlng.lat,e.latlng.lng)});
-  }
-  map.invalidateSize();drawMap(true);
+  if(selD&&!st.some(o=>o.d===selD))selD=null;
+  paintList();paintPanel(selD);paintIgr();
 }
-function drawMap(fit){
-  if(!map)return;
-  legenda();mapLayer.clearLayers();
-  const st=dStats(),max=Math.max(1,...st.map(o=>o.mem)),pts=[];
-  for(const o of st){
-    const p=locs[o.d];if(!p)continue;
-    const sel=o.d===selD;
-    const m=L.circleMarker([p.lat,p.lng],{radius:9+30*Math.sqrt(o.mem/max),color:sel?COR.ouro:'#fff',weight:sel?5:2,fillColor:corDe(o),fillOpacity:.82});
-    m.bindTooltip(o.d+' · '+fmt(o.mem),{direction:'top'});
-    m.on('click',()=>{if(pinD)return;selectD(o.d)});
-    m.addTo(mapLayer);pts.push([p.lat,p.lng]);
-  }
-  if(fit&&pts.length)map.fitBounds(pts,{padding:[50,50],maxZoom:8});
-}
-function selectD(d){
-  selD=d;paintPanel(d);paintList();drawMap(false);
-  const p=locs[d];if(map&&p)map.panTo([p.lat,p.lng]);
-}
+function selectD(d){selD=selD===d?null:d;pgI=1;paintPanel(selD);paintList();paintIgr()}
 function paintPanel(d){
   const P=$('mpanel');P.textContent='';
   const st=dStats(),o=d&&st.find(x=>x.d===d);
+  const g=mk('div','mst');
   if(!o){
-    P.append(mk('h3',null,'Toda a Missão'),mk('p','mute','Escolha um distrito no mapa ou na lista.'),mk('div','big',fmt(sum(st,x=>x.mem))));
-    P.append(mk('p','mute','membros no ACMS'));
-    const g=mk('div','mst');
-    for(const [n,v] of [['Distritos',st.length],['Igrejas',sum(st,x=>x.ig)],['Grupos',sum(st,x=>x.gr)],['Revisão lançada',Math.round(sum(st,x=>x.lan)*100/Math.max(1,sum(st,x=>x.tot)))+'%']]){const c=mk('div');c.append(mk('b',null,typeof v==='number'?fmt(v):v),mk('span',null,n));g.append(c)}
+    P.append(mk('h3',null,'Toda a Missão'),mk('p','mute','Escolha um distrito na lista para ver só as suas igrejas.'));
+    for(const [n,v] of [['Membros no ACMS',sum(st,x=>x.mem)],['Distritos',st.length],['Igrejas',sum(st,x=>x.ig)],['Grupos',sum(st,x=>x.gr)],['Revisão lançada',Math.round(sum(st,x=>x.lan)*100/Math.max(1,sum(st,x=>x.tot)))+'%']]){const c=mk('div');c.append(mk('b',null,typeof v==='number'?fmt(v):v),mk('span',null,n));g.append(c)}
     P.append(g);return;
   }
-  P.append(mk('h3',null,o.d),mk('p','mute',pastorTxt(o.d)),mk('div','big',fmt(o.mem)),mk('p','mute','membros no ACMS'));
-  const g=mk('div','mst');
-  for(const [n,v] of [['Igrejas',fmt(o.ig)],['Grupos',fmt(o.gr)],['Revisão lançada',fmt(o.lan)+' de '+fmt(o.tot)],['Divergências',fmt(o.div)],['Variação',o.v===null?'—':(o.v>0?'+':'')+fmt(o.v)],['Localização',locs[o.d]?'No mapa':'Sem pino']]){const c=mk('div');c.append(mk('b',null,v),mk('span',null,n));g.append(c)}
+  P.append(mk('h3',null,o.d),mk('p','mute',pastorTxt(o.d)));
+  for(const [n,v] of [['Membros no ACMS',fmt(o.mem)],['Igrejas',fmt(o.ig)],['Grupos',fmt(o.gr)],['Revisão lançada',fmt(o.lan)+' de '+fmt(o.tot)],['Divergências',fmt(o.div)],['Variação',o.v===null?'—':(o.v>0?'+':'')+fmt(o.v)]]){const c=mk('div');c.append(mk('b',null,v),mk('span',null,n));g.append(c)}
   P.append(g);
-  const a=mk('div','acts2');
+  const a=mk('div','acts2 noprint');
   const bt=(t,f,cl)=>{const b=mk('button','btn '+(cl||''),t);b.type='button';b.onclick=f;a.append(b)};
   bt('Abrir revisão',()=>{$('rd').value=d;renderRev();show('rev')});
-  bt('Igrejas e grupos',()=>{$('gd').value=d;renderIgr();show('igr')},'sec');
   bt('Membros',()=>{$('md').value=d;show('mem')},'sec');
-  bt(locs[o.d]?'Mover pino':'Colocar pino',()=>pedirPino(d),'sec');
+  bt('Ver todos os distritos',()=>selectD(d),'sec');
   P.append(a);
 }
 function paintList(){
   const L=$('mlist');L.textContent='';
   const st=dStats(),max=Math.max(1,...st.map(o=>o.mem));
-  for(const o of st){
+  const n=Math.max(1,Math.ceil(st.length/PD));if(pgD>n)pgD=n;
+  for(const o of st.slice((pgD-1)*PD,pgD*PD)){
     const r=mk('div','mrow2'+(o.d===selD?' on':''));r.tabIndex=0;r.onclick=()=>selectD(o.d);r.onkeydown=e=>{if(e.key==='Enter')selectD(o.d)};
     const dot=mk('span','dot');dot.style.background=corDe(o);
     const pb=mk('div','pb'),i=mk('i');i.style.width=Math.max(2,o.mem*100/max)+'%';pb.append(i);
-    r.append(dot,mk('span',null,o.d),pb,mk('span','num',fmt(o.mem)));
-    if(locs[o.d])r.append(mk('span','sem',''));else{const b=mk('button','edit noprint','Colocar pino');b.type='button';b.onclick=e=>{e.stopPropagation();pedirPino(o.d)};r.append(b)}
+    r.append(dot,mk('span',null,o.d),pb,mk('span','num',fmt(o.mem)),mk('span','mute',o.ig+' ig. · '+o.gr+' gr.'));
     L.append(r);
   }
+  pager($('mpg'),st.length,pgD,PD,p=>{pgD=p;paintList()});
+  $('mdc').textContent=fmt(st.length)+' distritos';
 }
-function pedirPino(d){
-  pinD=d;selD=d;document.querySelector('.mapbox').classList.add('pin-mode');document.body.classList.add('pin-mode');
-  $('mapmsg').textContent='Clique no mapa no sítio onde fica a sede do distrito '+d+'.';
-  window.scrollTo(0,0);
-}
-async function guardarPino(d,lat,lng){
-  lat=Math.round(lat*1e5)/1e5;lng=Math.round(lng*1e5)/1e5;
-  const r=await db.from('distritos').upsert({distrito:d,lat,lng});
-  pinD=null;document.body.classList.remove('pin-mode');
-  if(r.error){$('mapmsg').textContent='Não foi possível guardar o pino. Verifique se correu o ficheiro mapa.sql no Supabase.';return}
-  locs[d]={lat,lng};$('mapmsg').textContent='Pino de '+d+' guardado.';
-  $('mloc').hidden=!dStats().some(o=>!locs[o.d]);
-  paintPanel(d);paintList();drawMap(false);
-}
-async function localizarTodos(){
-  const falta=dStats().filter(o=>!locs[o.d]).map(o=>o.d);
-  if(!falta.length)return;
-  const bt=$('mloc');bt.disabled=true;let ok=0;
-  for(let i=0;i<falta.length;i++){
-    const d=falta[i];$('mapmsg').textContent='A procurar '+d+' ('+(i+1)+' de '+falta.length+')…';
-    try{
-      const q=encodeURIComponent(d.toLowerCase().replace(/^distrito (de |do |da )?/i,'')+', Angola');
-      const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ao&q='+q,{headers:{'Accept-Language':'pt'}});
-      const j=await r.json();
-      if(j[0]){const lat=Math.round(+j[0].lat*1e5)/1e5,lng=Math.round(+j[0].lon*1e5)/1e5;
-        const w=await db.from('distritos').upsert({distrito:d,lat,lng});
-        if(w.error){$('mapmsg').textContent='Não foi possível guardar. Verifique se correu o ficheiro mapa.sql no Supabase.';break}
-        locs[d]={lat,lng};ok++;drawMap(false);paintList()}
-    }catch(e){$('mapmsg').textContent='Sem ligação ao serviço de localização. Tente mais tarde ou coloque os pinos à mão.';break}
-    await new Promise(r=>setTimeout(r,1100));
+function paintIgr(){
+  const q=$('hq').value.trim().toLowerCase();
+  const L=data.filter(r=>(!selD||r.distrito===selD)&&(!q||r.nome.toLowerCase().includes(q)));
+  const n=Math.max(1,Math.ceil(L.length/PI));if(pgI>n)pgI=n;
+  $('hti').textContent='Igrejas e grupos'+(selD?' · '+selD:'');
+  $('hic').textContent=fmt(L.length)+' resultados';
+  const box=$('hlist');box.textContent='';
+  for(const r of L.slice((pgI-1)*PI,pgI*PI)){
+    const row=mk('div','hrow'),nm=mk('div');nm.append(r.nome);nm.append(mk('small',null,r.distrito));
+    const est=r.livro===null?['Por rever','b']:r.livro===r.acms?['Certo','a']:['Diverge','x'];
+    row.append(nm,mk('span','mute',r.org?'Igreja':'Grupo'),mk('span','num',fmt(r.acms)),mk('span','num',r.livro===null?'—':fmt(r.livro)),mk('span','pill '+est[1],est[0]));
+    box.append(row);
   }
-  bt.disabled=false;$('mloc').hidden=!dStats().some(o=>!locs[o.d]);
-  $('mapmsg').textContent='Localizados '+ok+' de '+falta.length+'. Confira no mapa: se algum estiver no sítio errado, abra o distrito e carregue em «Mover pino».';
-  drawMap(true);paintList();
+  pager($('hpg'),L.length,pgI,PI,p=>{pgI=p;paintIgr()});
 }
-
 
 /* ---------- Palavras-passe ---------- */
 let senhaAlvo=null;
@@ -981,7 +918,7 @@ async function backup(){
 async function refresh(){
   const res=await db.from('igrejas').select('*').order('ordem');
   if(res.error){say('Não foi possível carregar os dados. Actualize a página.');return false}
-  data=res.data.map(x=>({id:x.id,distrito:x.distrito,nome:x.nome,org:!!x.organizada,acms:x.acms,livro:x.livro,ordem:x.ordem}));
+  data=res.data.map(x=>({id:x.id,distrito:x.distrito,nome:x.nome,org:!!x.organizada,acms:x.acms,livro:x.livro,ordem:x.ordem,lat:x.lat,lng:x.lng}));
   const rank={};data.forEach(r=>{if(!(r.distrito in rank)||r.ordem<rank[r.distrito])rank[r.distrito]=r.ordem});
   data.sort((a,b)=>rank[a.distrito]-rank[b.distrito]||a.ordem-b.ordem);
   const h=await db.from('crescimento').select('*');hist=h.error?[]:h.data;
@@ -1100,8 +1037,7 @@ if(SUPABASE_URL.startsWith('https://')){
   document.querySelectorAll('.gh').forEach(b=>b.onclick=()=>{const g=b.parentNode;g.classList.toggle('shut');b.setAttribute('aria-expanded',!g.classList.contains('shut'))});
   $('cd').onchange=$('csem').onchange=renderCoord;$('cq').oninput=renderCoord;
   $('out').onclick=async()=>{await db.auth.signOut();leave()};
-  document.querySelectorAll('#mlay .chip').forEach(b=>b.onclick=()=>{layer=b.dataset.l;document.querySelectorAll('#mlay .chip').forEach(c=>c.classList.toggle('on',c===b));drawMap(false);paintList()});
-  $('mloc').onclick=localizarTodos;
+  $('hq').oninput=()=>{pgI=1;paintIgr()};
   $('mudasen').onclick=()=>openSenha(null);$('sform').onsubmit=guardarSenha;$('scan').onclick=()=>$('dsen').close();$('sgen').onclick=gerarSenha;
   $('qd').oninput=loadQual;$('qgo').onclick=loadQual;
   $('rpd').oninput=renderRel;$('rpgo').onclick=()=>window.print();
@@ -1147,7 +1083,7 @@ function renderCoord(){
   $('ccount').textContent=fmt(L.length)+' igrejas e grupos'+(L.length>150?' (a mostrar as primeiras 150; use o filtro)':'');
   const box=$('clist');box.textContent='';
   for(const r of L.slice(0,150)){
-    const row=mk('div','crow'),n=mk('div');n.append(r.nome);n.append(mk('small',null,r.distrito+(r.organizada?' · Igreja':' · Grupo')));
+    const row=mk('div','crow'),n=mk('div');n.append(r.nome);n.append(mk('small',null,r.distrito+(r.org?' · Igreja':' · Grupo')));
     const inp=document.createElement('input');inp.placeholder='-11.78350, 19.91720';inp.setAttribute('aria-label','Coordenadas de '+r.nome);if(tem(r))inp.value=r.lat+', '+r.lng;
     const loc=mk('button','edit','Localizar');loc.type='button';
     const sv=mk('button','edit','Guardar');sv.type='button';
