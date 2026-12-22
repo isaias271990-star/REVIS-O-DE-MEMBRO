@@ -290,7 +290,7 @@ async function saveMem(e){
   const res=memEdit?await db.from('membros').update(f).eq('id',memEdit.id).select('id')
                    :await db.from('membros').insert({igreja_id:r.id,...f});
   $('mok').disabled=false;
-  if(res.error||(memEdit&&!res.data.length)){$('mmsg').textContent='Não foi possível guardar. Verifique a ligação e a sua permissão.';return}
+  if(res.error||(memEdit&&!res.data.length)){const m=res.error&&res.error.message||'';$('mmsg').textContent=/permission|denied|column|schema/i.test(m)?'Falta uma permissão na base de dados. Corra o ficheiro ficha-permissoes.sql no Supabase. ('+m+')':'Não foi possível guardar. Verifique a ligação e a sua permissão.'+(m?' ('+m+')':'');return}
   $('dm').close();await loadMem();say('Guardado.');
 }
 async function delMem(){
