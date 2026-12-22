@@ -321,6 +321,7 @@ body.print-ficha #ficha{display:block;font-family:Arial,sans-serif;color:#000;pa
 #ficha .fh{display:flex;align-items:center;gap:16px;border-bottom:3px solid #1e3a8a;padding-bottom:10px;margin-bottom:16px}
 #ficha .logo{height:64px;width:auto;filter:invert(1)}
 #ficha h1{margin:6px 0 0;font-size:20pt;color:#1e3a8a}
+#ficha .foto{margin-left:auto;width:30mm;height:40mm;border:1.5px dashed #6b7a99;display:grid;place-items:center;color:#6b7a99;font-size:9pt;flex:none}
 #ficha .ft{width:100%;border-collapse:collapse;font-size:11pt}
 #ficha .ft th{width:34%;text-align:left;background:#eef2fa;border:1px solid #9aa8c4;padding:8px 10px;font-weight:700;color:#000}
 #ficha .ft td{text-align:left;border:1px solid #9aa8c4;padding:8px 10px;height:22px;color:#000}
@@ -502,6 +503,7 @@ body.print-ficha #ficha{display:block;font-family:Arial,sans-serif;color:#000;pa
 <div class="fgrid">
 <label class="full">Nome completo<input id="mnome" maxlength="120" required></label>
 <label>Género<select id="mgen"><option value="">—</option><option>Masculino</option><option>Feminino</option></select></label>
+<label>Data de nascimento<input id="mnasc" type="date" min="1900-01-01"></label>
 <label>Estado civil<select id="mciv"><option value="">—</option><option>Solteiro(a)</option><option>Casado(a)</option><option>União de facto</option><option>Viúvo(a)</option><option>Divorciado(a)</option></select></label>
 <label>Data de baptismo<input id="mbat" type="date"></label>
 <label>Pastor oficiante<input id="mofi" maxlength="120"></label>
@@ -568,6 +570,6 @@ body.print-ficha #ficha{display:block;font-family:Arial,sans-serif;color:#000;pa
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=20261222a"></script>
+<script src="app.js?v=20261222b"></script>
 </body>
 </html>

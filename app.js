@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('pt-PT')
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let db=null,data=[],hist=[],sede=false,editId=null,cells=new Map(),queue={},pastores={},locs={},mem=[],memEdit=null,memTok=0,pDist=null,isAdmin=false,meEmail='',equipa=[],eqEmail=null;
-const MCAMPOS={data_batismo:'mbat',voto:'mvoto',pastor_oficiante:'mofi',pai:'mpai',mae:'mmae',estado_civil:'mciv',genero:'mgen',local_nascimento:'mlocal',telefone:'mtel',email:'memail',endereco:'mend'};
+const MCAMPOS={data_nascimento:'mnasc',data_batismo:'mbat',voto:'mvoto',pastor_oficiante:'mofi',pai:'mpai',mae:'mmae',estado_civil:'mciv',genero:'mgen',local_nascimento:'mlocal',telefone:'mtel',email:'memail',endereco:'mend'};
 const MCOLS='id,nome,estado,'+Object.keys(MCAMPOS).join(',');
 const ESTADOS=['Activo','Transferido','Falecido','Paradeiro desconhecido'];
 const pastorTxt=d=>pastores[d]?'Pastor do distrito: '+pastores[d]:'Pastor do distrito: sem nome registado';
@@ -243,7 +243,7 @@ function renderMem(){
     const row=mk('div','mrow'),n=mk('div');n.append(m.nome);
     const det=[m.genero,m.telefone,m.data_batismo?'Baptizado em '+new Date(m.data_batismo+'T12:00').toLocaleDateString('pt-PT'):''].filter(Boolean).join(' · ');
     if(det)n.append(mk('small',null,det));
-    if(inc){const f=[['data_batismo','baptismo'],['genero','género'],['estado_civil','estado civil'],['pai','pai'],['mae','mãe'],['local_nascimento','nascimento']].filter(([c])=>!m[c]).map(x=>x[1]);n.append(mk('small',null,'Falta: '+f.join(', ')))}
+    if(inc){const f=[['data_nascimento','data de nascimento'],['data_batismo','baptismo'],['genero','género'],['estado_civil','estado civil'],['pai','pai'],['mae','mãe'],['local_nascimento','nascimento']].filter(([c])=>!m[c]).map(x=>x[1]);n.append(mk('small',null,'Falta: '+f.join(', ')))}
     const b=mk('button','edit','Editar');b.type='button';b.onclick=()=>openMem(m);
     const f=mk('button','edit','Ficha');f.type='button';f.title='Imprimir a ficha deste membro';f.onclick=()=>imprimirFicha(m);
     const ac=mk('div','acts2');ac.append(b,f);
@@ -258,9 +258,9 @@ function imprimirFicha(m){
   const dt=v=>v?new Date(v+'T12:00').toLocaleDateString('pt-PT'):'';
   const hd=mk('div','fh'),img=document.createElement('img');img.src='logo.png';img.alt='';img.className='logo';
   const tx=mk('div');tx.append(mk('b',null,'Igreja Adventista do Sétimo Dia'),mk('div',null,'Missão Leste de Angola'),mk('h1',null,'Ficha de Membro'));
-  hd.append(img,tx);F.append(hd);
+  const ft=mk('div','foto',''),fi=mk('span',null,'Foto 3×4');ft.append(fi);hd.append(img,tx,ft);F.append(hd);
   const T=mk('table','ft');
-  const L=[['Nome completo',m.nome],['Igreja / Grupo',ig.nome],['Distrito',ig.distrito],['Estado na igreja',m.estado],['Género',m.genero],['Estado civil',m.estado_civil],['Local de nascimento',m.local_nascimento],['Nome do pai',m.pai],['Nome da mãe',m.mae],['Data de baptismo',dt(m.data_batismo)],['Pastor oficiante',m.pastor_oficiante],['Voto',m.voto],['Telefone',m.telefone],['E-mail',m.email],['Endereço',m.endereco]];
+  const L=[['Nome completo',m.nome],['Igreja / Grupo',ig.nome],['Distrito',ig.distrito],['Estado na igreja',m.estado],['Género',m.genero],['Data de nascimento',dt(m.data_nascimento)],['Estado civil',m.estado_civil],['Local de nascimento',m.local_nascimento],['Nome do pai',m.pai],['Nome da mãe',m.mae],['Data de baptismo',dt(m.data_batismo)],['Pastor oficiante',m.pastor_oficiante],['Voto',m.voto],['Telefone',m.telefone],['E-mail',m.email],['Endereço',m.endereco]];
   for(const [k,v] of L){const tr=mk('tr');tr.append(mk('th',null,k),mk('td',null,v||''));T.append(tr)}
   F.append(T);
   const as=mk('div','fa');
@@ -277,7 +277,7 @@ function openMem(m){
   memEdit=m||null;$('mmsg').textContent='';$('mtit').textContent=m?'Editar membro':'Novo membro';
   $('mnome').value=m?m.nome:'';$('mest').value=m?m.estado:'Activo';
   for(const [k,id] of Object.entries(MCAMPOS))$(id).value=m&&m[k]?m[k]:'';
-  $('mbat').max=new Date().toISOString().slice(0,10);$('mdel').hidden=!m;$('mfic').hidden=!m;$('dm').showModal();$('mnome').focus();
+  $('mbat').max=$('mnasc').max=new Date().toISOString().slice(0,10);$('mdel').hidden=!m;$('mfic').hidden=!m;$('dm').showModal();$('mnome').focus();
 }
 async function saveMem(e){
   e.preventDefault();const r=curIgreja(),nome=limpa($('mnome').value),estado=$('mest').value;
@@ -325,7 +325,7 @@ function memExcel(){
   const r=curIgreja();
   if(!r||!mem.length){say('Não há nomes para baixar.');return}
   if(!window.XLSX){say('Não foi possível preparar o Excel. Verifique a ligação à internet.');return}
-  const ws=XLSX.utils.json_to_sheet(mem.map((m,i)=>({'Nº':i+1,Nome:m.nome,Estado:m.estado,Género:m.genero||'','Estado civil':m.estado_civil||'','Data de baptismo':m.data_batismo||'','Pastor oficiante':m.pastor_oficiante||'',Voto:m.voto||'','Nome do pai':m.pai||'','Nome da mãe':m.mae||'','Lugar de nascimento':m.local_nascimento||'',Telefone:m.telefone||'','E-mail':m.email||'',Endereço:m.endereco||'',Igreja:r.nome,Distrito:r.distrito,'Pastor do distrito':pastores[r.distrito]||''})));
+  const ws=XLSX.utils.json_to_sheet(mem.map((m,i)=>({'Nº':i+1,Nome:m.nome,Estado:m.estado,Género:m.genero||'','Estado civil':m.estado_civil||'','Data de nascimento':m.data_nascimento||'','Data de baptismo':m.data_batismo||'','Pastor oficiante':m.pastor_oficiante||'',Voto:m.voto||'','Nome do pai':m.pai||'','Nome da mãe':m.mae||'','Lugar de nascimento':m.local_nascimento||'',Telefone:m.telefone||'','E-mail':m.email||'',Endereço:m.endereco||'',Igreja:r.nome,Distrito:r.distrito,'Pastor do distrito':pastores[r.distrito]||''})));
   ws['!cols']=[5,40,22,11,15,16,28,28,28,28,26,16,28,40,38,30,32].map(wch=>({wch}));
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Membros');
   XLSX.writeFile(wb,'membros-'+r.nome.replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)+'.xlsx');
@@ -543,7 +543,7 @@ async function guardarSenha(e){
 }
 
 /* ---------- Ligar a outras páginas ---------- */
-const FALTA=m=>!m.data_batismo||!m.genero||!m.estado_civil||!m.pai||!m.mae||!m.local_nascimento;
+const FALTA=m=>!m.data_nascimento||!m.data_batismo||!m.genero||!m.estado_civil||!m.pai||!m.mae||!m.local_nascimento;
 function abrirMembros(distrito,igrejaId,incompletas,procura){
   show('mem');$('md').value=distrito;renderMemSel();
   $('mi').value=igrejaId;$('minc').checked=!!incompletas;$('mq').value=procura||'';loadMem();
@@ -629,7 +629,7 @@ async function renderRel(){
 
 /* ---------- Registo de alterações (administrador) ---------- */
 let audUlt=null;
-const CAMPO={livro:'Livro',acms:'ACMS',nome:'Nome',estado:'Estado',genero:'Género',estado_civil:'Estado civil',data_batismo:'Data de baptismo',voto:'Voto',pastor_oficiante:'Pastor oficiante',pai:'Pai',mae:'Mãe',local_nascimento:'Lugar de nascimento',telefone:'Telefone',email:'E-mail',endereco:'Endereço',pastor:'Pastor',lat:'Latitude',lng:'Longitude',organizada:'Organizada',distrito:'Distrito'};
+const CAMPO={livro:'Livro',acms:'ACMS',nome:'Nome',estado:'Estado',genero:'Género',estado_civil:'Estado civil',data_nascimento:'Data de nascimento',data_batismo:'Data de baptismo',voto:'Voto',pastor_oficiante:'Pastor oficiante',pai:'Pai',mae:'Mãe',local_nascimento:'Lugar de nascimento',telefone:'Telefone',email:'E-mail',endereco:'Endereço',pastor:'Pastor',lat:'Latitude',lng:'Longitude',organizada:'Organizada',distrito:'Distrito'};
 const vv=v=>v===null||v===undefined||v===''?'—':String(v);
 function descrever(x){
   const ig=x.tabela==='igrejas'?((data.find(r=>r.id===x.registo)||{}).nome||x.registo):'';
@@ -664,6 +664,7 @@ const IMP=[
   ['igreja','Igreja ou grupo (opcional)',['igreja','grupo','igreja ou grupo','congregacao','local de culto']],
   ['genero','Género',['genero','sexo']],
   ['estado_civil','Estado civil',['estado civil','estadocivil']],
+  ['data_nascimento','Data de nascimento',['data de nascimento','nascimento','data nascimento','data de nasc','nasc','aniversario','aniversário']],
   ['data_batismo','Data de baptismo',['data de baptismo','data de batismo','baptismo','batismo','data batismo','data baptismo']],
   ['pastor_oficiante','Pastor oficiante',['pastor oficiante','oficiante','pastor']],
   ['voto','Voto',['voto']],
@@ -773,6 +774,7 @@ async function prevImport(){
     if(multi){ig=igs.get(norm(g('igreja')))||igs.get(norm(String(g('igreja')).replace(/\(grupo\)/i,'')));if(!ig){st.semIgreja++;if(prob.length<12)prob.push('Linha '+linha+': igreja «'+g('igreja')+'» não encontrada no distrito');return}}
     const o={igreja_id:ig.id,nome:nome.slice(0,120)};if(nome.length>120)st.cortados++;
     const dt=dataISO(g('data_batismo'));if(dt===undefined){st.dataMa++;if(prob.length<12)prob.push('Linha '+linha+': data de baptismo inválida, ignorada');o.data_batismo=null}else o.data_batismo=dt;
+    const dn=dataISO(g('data_nascimento'));if(dn===undefined||(dn&&(dn<'1900-01-01'||dn>new Date().toISOString().slice(0,10)))){st.dataMa++;if(prob.length<12)prob.push('Linha '+linha+': data de nascimento inválida, ignorada');o.data_nascimento=null}else o.data_nascimento=dn;
     const ge=normGenero(g('genero'));if(ge===undefined){st.genNao++;o.genero=null}else o.genero=ge;
     const cv=normCivil(g('estado_civil'));if(cv===undefined){st.civNao++;o.estado_civil=null}else o.estado_civil=cv;
     const es=normEstado(g('estado'));if(es===undefined){st.estNao++;o.estado='Activo'}else o.estado=es;
@@ -1014,7 +1016,7 @@ async function backup(){
     const wb=XLSX.utils.book_new();
     const add=(nome,linhas,cols)=>{const ws=XLSX.utils.json_to_sheet(linhas.length?linhas:[{}]);if(cols)ws['!cols']=cols.map(wch=>({wch}));XLSX.utils.book_append_sheet(wb,ws,nome)};
     add('Igrejas',data.map(r=>({ID:r.id,Distrito:r.distrito,Nome:r.nome,Tipo:r.org?'Organizada':'Não organizada',ACMS:r.acms,Livro:r.livro===null?'':r.livro,Ordem:r.ordem})),[14,30,45,16,8,8,8]);
-    add('Membros',m.dados.map(x=>{const r=ig.get(x.igreja_id)||{};return{Distrito:r.distrito||'',Igreja:r.nome||'',ID_Igreja:x.igreja_id,Nome:x.nome,Estado:x.estado,Género:x.genero||'','Estado civil':x.estado_civil||'','Data de baptismo':x.data_batismo||'','Pastor oficiante':x.pastor_oficiante||'',Voto:x.voto||'','Nome do pai':x.pai||'','Nome da mãe':x.mae||'','Lugar de nascimento':x.local_nascimento||'',Telefone:x.telefone||'','E-mail':x.email||'',Endereço:x.endereco||'',Registado:x.criado||''}}),[28,32,14,40,14,10,14,14,24,24,28,28,24,14,28,36,22]);
+    add('Membros',m.dados.map(x=>{const r=ig.get(x.igreja_id)||{};return{Distrito:r.distrito||'',Igreja:r.nome||'',ID_Igreja:x.igreja_id,Nome:x.nome,Estado:x.estado,Género:x.genero||'','Estado civil':x.estado_civil||'','Data de nascimento':x.data_nascimento||'','Data de baptismo':x.data_batismo||'','Pastor oficiante':x.pastor_oficiante||'',Voto:x.voto||'','Nome do pai':x.pai||'','Nome da mãe':x.mae||'','Lugar de nascimento':x.local_nascimento||'',Telefone:x.telefone||'','E-mail':x.email||'',Endereço:x.endereco||'',Registado:x.criado||''}}),[28,32,14,40,14,10,14,14,14,24,24,28,28,24,14,28,36,22]);
     add('Historico',h.dados.map(x=>({Período:x.periodo,ID_Igreja:x.id,Distrito:x.distrito,ACMS:x.acms,Livro:x.livro===null?'':x.livro})),[12,14,30,8,8]);
     add('Pastores',Object.keys(pastores).sort().map(d=>({Distrito:d,Pastor:pastores[d]})),[32,40]);
     if(equipa.length)add('Equipa',equipa.map(x=>({...x})),[36,16,16]);
