@@ -277,7 +277,7 @@ function openMem(m){
   memEdit=m||null;$('mmsg').textContent='';$('mtit').textContent=m?'Editar membro':'Novo membro';
   $('mnome').value=m?m.nome:'';$('mest').value=m?m.estado:'Activo';
   for(const [k,id] of Object.entries(MCAMPOS))$(id).value=m&&m[k]?m[k]:'';
-  $('mbat').max=$('mnasc').max=new Date().toISOString().slice(0,10);$('mdel').hidden=!m;$('mfic').hidden=!m;$('dm').showModal();$('mnome').focus();
+  $('mbat').max=$('mnasc').max=new Date().toISOString().slice(0,10);$('mdel').hidden=!m||!isAdmin;$('mfic').hidden=!m;$('dm').showModal();$('mnome').focus();
 }
 async function saveMem(e){
   e.preventDefault();const r=curIgreja(),nome=limpa($('mnome').value),estado=$('mest').value;
